@@ -1,5 +1,5 @@
 import type { JSX } from 'react'
-import React, { useMemo, useRef, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import type { BottomSheetModal } from '@gorhom/bottom-sheet'
@@ -10,7 +10,9 @@ import { EmptyState } from '../../../components/ui/EmptyState'
 import { ScreenHeader } from '../../../components/ui/ScreenHeader'
 import { CollapsingHeader } from '../../../components/ui/CollapsingHeader'
 import { useCollapsingHeader } from '../../../components/ui/useCollapsingHeader'
-import Animated from 'react-native-reanimated'
+import Animated, { useAnimatedRef } from 'react-native-reanimated'
+import { ScrollContextPill } from '../../../components/ui/ScrollContextPill'
+import type { TextInputInstance } from '../../../components/ui/Input'
 import { useProducts } from '../hooks/useProducts'
 import { useCategories } from '../hooks/useCategories'
 import { useOccasions } from '../hooks/useOccasions'
@@ -19,8 +21,7 @@ import { ProductCardSkeleton } from '../components/ProductCardSkeleton'
 import { ProductFilters, type ProductFiltersValue } from '../components/ProductFilters'
 import { ProductFiltersSheet } from '../components/ProductFiltersSheet'
 import { DEFAULT_PAGE_SIZE } from '../constants'
-import type { ProductListParams } from '../../../lib/api/catalog'
-import { classifyApiError } from '../../../lib/api/errors'
+import type { Product, ProductListParams } from '../../../lib/api/catalog'
 import { useSingleTapNavigation } from '../../../lib/useSingleTapNavigation'
 
 type Props = NativeStackScreenProps<CatalogStackParamList, 'ProductList'>
@@ -84,6 +85,25 @@ export default function ProductListScreen({ navigation, route }: Props): JSX.Ele
   const { data: occasions } = useOccasions()
   const { guard } = useSingleTapNavigation()
 
+  // The tab bar's round search button navigates here with a fresh `focusSearch` nonce:
+  // scroll to the top (the search box is the list header) and focus it.
+  const listRef = useAnimatedRef<Animated.FlatList<Product>>()
+  const searchInputRef = useRef<TextInputInstance>(null)
+  const focusSearch = params?.focusSearch
+  useEffect(() => {
+    if (!focusSearch) return
+    listRef.current?.scrollToOffset({ offset: 0, animated: true })
+    const timer = setTimeout(() => searchInputRef.current?.focus(), 150)
+    return () => clearTimeout(timer)
+  }, [focusSearch, listRef])
+
+  // Floating "where you are" pill shown while scrolling.
+  const occasionLabel = filters.occasion ? occasions?.find((o) => o.code === filters.occasion)?.label : undefined
+  const categoryName = filters.categoryId ? categories?.find((c) => c.id === filters.categoryId)?.name : undefined
+  const searchText = filters.search.trim()
+  const pillTitle = searchText ? `\u201C${searchText}\u201D` : (occasionLabel ?? categoryName ?? 'All gifts')
+  const pillSubtitle = data ? `${data.total} ${data.total === 1 ? 'gift' : 'gifts'}` : undefined
+
   // Sheet lives once per screen; `ProductFilters`' compact "Filters" button
   // opens it via this ref (TASK-14 — see ProductFiltersSheet.tsx for why the
   // ref/present() pattern is used instead of a boolean visible prop).
@@ -109,6 +129,7 @@ export default function ProductListScreen({ navigation, route }: Props): JSX.Ele
   const header = (
     <View>
       <ProductFilters
+        searchInputRef={searchInputRef}
         value={filters}
         onChange={handleFilterChange}
         onOpenFilters={() => filterSheetRef.current?.present()}
@@ -159,10 +180,7 @@ export default function ProductListScreen({ navigation, route }: Props): JSX.Ele
     return (
       <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
         {screenHeader}
-        <ErrorState
-          message={error ? classifyApiError(error).message : 'Failed to load products'}
-          onRetry={() => refetch()}
-        />
+        <ErrorState error={error ?? undefined} title="Couldn't load gifts" onRetry={() => refetch()} fill />
         {filtersSheet}
       </View>
     )
@@ -197,6 +215,7 @@ export default function ProductListScreen({ navigation, route }: Props): JSX.Ele
   return (
     <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
       <Animated.FlatList
+        ref={listRef}
         data={data.items}
         keyExtractor={(item) => item.id}
         numColumns={2}
@@ -222,6 +241,7 @@ export default function ProductListScreen({ navigation, route }: Props): JSX.Ele
         )}
       />
       <CollapsingHeader collapse={collapse}>{screenHeader}</CollapsingHeader>
+      <ScrollContextPill title={pillTitle} subtitle={pillSubtitle} activity={collapse.activity} />
       {filtersSheet}
     </View>
   )

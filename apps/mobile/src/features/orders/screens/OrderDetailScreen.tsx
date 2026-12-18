@@ -12,7 +12,6 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import type { AccountStackParamList } from '../../../navigation/types'
 import { getOrder, type OrderDetail } from '../../../lib/api/orders'
-import { classifyApiError } from '../../../lib/api/errors'
 import { useTheme } from '../../../theme'
 import { Badge } from '../../../components/ui/Badge'
 import { Card } from '../../../components/ui/Card'
@@ -20,6 +19,8 @@ import { ErrorState } from '../../../components/ui/ErrorState'
 import { LoadingState } from '../../../components/ui/LoadingState'
 import { PriceText } from '../../../components/ui/PriceText'
 import { ScreenHeader } from '../../../components/ui/ScreenHeader'
+import { DetailSkeleton } from '../../../components/ui/skeletons'
+import { retryTransient } from '../../../lib/api/retryPolicy'
 import { CollapsingHeader } from '../../../components/ui/CollapsingHeader'
 import { useCollapsingHeader } from '../../../components/ui/useCollapsingHeader'
 import Animated from 'react-native-reanimated'
@@ -78,7 +79,7 @@ export default function OrderDetailScreen({ route, navigation }: Props): JSX.Ele
     setIsLoading(true)
     setError(null)
     try {
-      const detail = await getOrder(orderId)
+      const detail = await retryTransient(() => getOrder(orderId))
       setOrder(detail)
     } catch (err) {
       setError(err)
@@ -99,7 +100,7 @@ export default function OrderDetailScreen({ route, navigation }: Props): JSX.Ele
     return (
       <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
         {screenHeader}
-        <LoadingState label="Loading order" />
+        <DetailSkeleton label="Loading order" />
       </View>
     )
   }
@@ -108,7 +109,13 @@ export default function OrderDetailScreen({ route, navigation }: Props): JSX.Ele
     return (
       <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
         {screenHeader}
-        <ErrorState message={error ? classifyApiError(error).message : 'Order not found.'} onRetry={load} />
+        <ErrorState
+          error={error ?? undefined}
+          title={error ? undefined : 'Order not found'}
+          message={error ? undefined : "We couldn't find that order."}
+          onRetry={load}
+          fill
+        />
       </View>
     )
   }

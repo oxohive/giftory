@@ -234,8 +234,10 @@ export default function PaymentScreen({ navigation }: Props) {
       <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
         {screenHeader}
         <ErrorState
+          title="Almost there"
           message="We need your address and shipping method before payment."
           onRetry={guard(() => navigation.replace('Address'))}
+          fill
         />
       </View>
     )

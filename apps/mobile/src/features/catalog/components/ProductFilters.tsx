@@ -2,7 +2,7 @@ import type { JSX } from 'react'
 import React from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { useTheme } from '../../../theme'
-import { Input } from '../../../components/ui/Input'
+import { Input, type TextInputInstance } from '../../../components/ui/Input'
 import { Button } from '../../../components/ui/Button'
 import type { ProductListParams } from '../../../lib/api/catalog'
 import { SORT_OPTIONS } from '../constants'
@@ -24,6 +24,8 @@ export interface ProductFiltersProps {
   onChange: (patch: Partial<ProductFiltersValue>) => void
   /** Opens the filters bottom sheet (`ProductFiltersSheet`) — owned by the screen. */
   onOpenFilters: () => void
+  /** Lets the screen focus the search box (e.g. from the tab bar's search button). */
+  searchInputRef?: React.Ref<TextInputInstance>
 }
 
 /**
@@ -35,7 +37,7 @@ export interface ProductFiltersProps {
  * screen turns `value` into `ProductListParams` for `useProducts()`.
  */
 export function ProductFilters(props: ProductFiltersProps): JSX.Element {
-  const { value, onChange, onOpenFilters } = props
+  const { value, onChange, onOpenFilters, searchInputRef } = props
   const theme = useTheme()
 
   // Count of non-default filters that now live in the sheet (category,
@@ -54,6 +56,7 @@ export function ProductFilters(props: ProductFiltersProps): JSX.Element {
   return (
     <View style={{ padding: theme.spacing(2) }}>
       <Input
+        ref={searchInputRef}
         label="Search"
         value={value.search}
         onChangeText={(search) => onChange({ search })}

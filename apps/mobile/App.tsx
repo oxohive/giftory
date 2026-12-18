@@ -5,6 +5,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet'
 import RootTabNavigator from './src/navigation/RootTabNavigator'
+import { StatusBarFade } from './src/components/ui/StatusBarFade'
 import { queryClient } from './src/lib/queryClient'
 import { useTheme, useThemeFonts } from './src/theme'
 import { ToastProvider } from './src/components/ui/Toast'
@@ -99,6 +100,7 @@ export default function App() {
               <NavigationContainer theme={navTheme} linking={linking}>
                 <RootTabNavigator />
               </NavigationContainer>
+              <StatusBarFade />
             </ToastProvider>
           </SafeAreaProvider>
         </QueryClientProvider>

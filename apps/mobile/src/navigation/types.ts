@@ -7,7 +7,7 @@ export type RootTabParamList = {
 
 export type CatalogStackParamList = {
   Home: undefined
-  ProductList: { occasion?: string; category?: string; search?: string } | undefined
+  ProductList: { occasion?: string; category?: string; search?: string; focusSearch?: number } | undefined
   ProductDetail: { handle: string }
 }
 

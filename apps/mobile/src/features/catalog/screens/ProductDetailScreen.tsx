@@ -13,6 +13,7 @@ import { ErrorState } from '../../../components/ui/ErrorState'
 import { EmptyState } from '../../../components/ui/EmptyState'
 import { ProductImage } from '../../../components/ui/ProductImage'
 import { ScreenHeader } from '../../../components/ui/ScreenHeader'
+import { ProductDetailSkeleton } from '../../../components/ui/skeletons'
 import { CollapsingHeader } from '../../../components/ui/CollapsingHeader'
 import { useCollapsingHeader } from '../../../components/ui/useCollapsingHeader'
 import Animated from 'react-native-reanimated'
@@ -20,7 +21,6 @@ import { KeyboardAwareScreen } from '../../../components/ui/KeyboardAwareScreen'
 import { useProductDetail } from '../hooks/useProductDetail'
 import { FilterChip } from '../components/FilterChip'
 import { useCart } from '../../cart/hooks/useCart'
-import { classifyApiError } from '../../../lib/api/errors'
 import { useSingleTapNavigation } from '../../../lib/useSingleTapNavigation'
 
 type Props = NativeStackScreenProps<CatalogStackParamList, 'ProductDetail'>
@@ -63,7 +63,7 @@ export default function ProductDetailScreen({ route, navigation }: Props): JSX.E
     return (
       <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
         {screenHeader}
-        <LoadingState label="Loading product..." />
+        <ProductDetailSkeleton />
       </View>
     )
   }
@@ -72,10 +72,7 @@ export default function ProductDetailScreen({ route, navigation }: Props): JSX.E
     return (
       <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
         {screenHeader}
-        <ErrorState
-          message={error ? classifyApiError(error).message : 'Failed to load product'}
-          onRetry={() => refetch()}
-        />
+        <ErrorState error={error ?? undefined} title="Couldn't load this gift" onRetry={() => refetch()} fill />
       </View>
     )
   }
@@ -84,7 +81,9 @@ export default function ProductDetailScreen({ route, navigation }: Props): JSX.E
     return (
       <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
         {screenHeader}
-        <EmptyState title="Product not found" />
+        <View style={{ flex: 1, justifyContent: 'center' }}>
+          <EmptyState title="Product not found" description="This gift may no longer be available." />
+        </View>
       </View>
     )
   }

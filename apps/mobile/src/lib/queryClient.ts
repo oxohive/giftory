@@ -1,4 +1,5 @@
 import { QueryClient } from '@tanstack/react-query'
+import { retryDelayMs, shouldRetryQuery } from './api/retryPolicy'
 
 /**
  * Single app-wide React Query client (TASK-09).
@@ -17,7 +18,10 @@ import { QueryClient } from '@tanstack/react-query'
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      retry: 1,
+      // Cold-start aware: see retryPolicy.ts. Network/503 keep retrying with backoff while
+      // the screen shows its skeleton; 4xx never retries.
+      retry: shouldRetryQuery,
+      retryDelay: retryDelayMs,
       staleTime: 30_000,
     },
   },

@@ -1,10 +1,18 @@
 import { useCallback, useState } from 'react'
 import type { LayoutChangeEvent } from 'react-native'
-import { useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
+import {
+  useAnimatedScrollHandler,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withTiming,
+} from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 /** How long the header takes to settle fully open or closed once you let go (ms). */
 const SETTLE_MS = 180
+/** How long after scrolling stops before `activity` fades back to 0 (ms). */
+const ACTIVITY_LINGER_MS = 1000
 
 /**
  * "Hide on scroll down, show on scroll up" header, like Google Photos.
@@ -32,6 +40,10 @@ export function useCollapsingHeader() {
   const measured = useSharedValue(insetTop + 68)
   const hidden = useSharedValue(0)
   const lastY = useSharedValue(0)
+  // 0 when idle, 1 while the user is scrolling (fades out shortly after they stop). Drives
+  // `ScrollContextPill`; harmless if unused.
+  const activity = useSharedValue(0)
+  const active = useSharedValue(0)
 
   const onLayout = useCallback(
     (e: LayoutChangeEvent) => {
@@ -47,6 +59,10 @@ export function useCollapsingHeader() {
       const y = e.contentOffset.y
       const delta = y - lastY.value
       lastY.value = y
+      if (y > 0 && active.value !== 1) {
+        active.value = 1
+        activity.value = withTiming(1, { duration: 120 })
+      }
       // Slide away by exactly the amount scrolled, until the whole header is gone.
       const max = measured.value
       if (y <= 0) hidden.value = 0
@@ -55,10 +71,14 @@ export function useCollapsingHeader() {
     onEndDrag: (e) => {
       // A fling keeps scrolling, so wait for the momentum to end before settling.
       if (Math.abs(e.velocity?.y ?? 0) > 0.1) return
+      active.value = 0
+      activity.value = withDelay(ACTIVITY_LINGER_MS, withTiming(0, { duration: 300 }))
       const max = measured.value
       if (lastY.value > 0) hidden.value = withTiming(hidden.value > max / 2 ? max : 0, { duration: SETTLE_MS })
     },
     onMomentumEnd: () => {
+      active.value = 0
+      activity.value = withDelay(ACTIVITY_LINGER_MS, withTiming(0, { duration: 300 }))
       const max = measured.value
       if (lastY.value > 0) hidden.value = withTiming(hidden.value > max / 2 ? max : 0, { duration: SETTLE_MS })
     },
@@ -66,5 +86,5 @@ export function useCollapsingHeader() {
 
   const style = useAnimatedStyle(() => ({ transform: [{ translateY: -hidden.value }] }))
 
-  return { onScroll, style, onLayout, height }
+  return { onScroll, style, onLayout, height, activity }
 }
