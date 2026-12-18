@@ -1,3 +1,4 @@
+import type { JSX } from 'react'
 import React from 'react'
 import { Pressable, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native'
 import { useTheme } from '../../../theme'
@@ -28,20 +29,30 @@ export function ProductCard(props: ProductCardProps): JSX.Element {
     >
       <Card>
         <ProductImage uri={product.imageUrl} style={styles.imageWrap} accessibilityLabel={product.title} />
-        <Text
-          style={[theme.typography.subheading, { color: theme.colors.text, marginTop: theme.spacing(1) }]}
-          numberOfLines={2}
-        >
-          {product.title}
-        </Text>
-        {product.subtitle ? (
-          <Text style={[theme.typography.caption, { color: theme.colors.textMuted }]} numberOfLines={1}>
-            {product.subtitle}
+        {/*
+          Fixed-height slots so every card is the same size whatever the data:
+          the text slot always holds exactly two lines (a 2-line title, OR a
+          1-line title plus its subtitle) and the badge slot is reserved even
+          when a product has no "Customizable" badge. Without this, card
+          height followed title length / optional subtitle / optional badge, so
+          neighbouring cards ended up different sizes.
+        */}
+        <View testID="product-card-text-slot" style={[styles.textSlot, { marginTop: theme.spacing(1), minHeight: theme.typography.subheading.lineHeight! * 2 }]}>
+          <Text
+            style={[theme.typography.subheading, { color: theme.colors.text }]}
+            numberOfLines={product.subtitle ? 1 : 2}
+          >
+            {product.title}
           </Text>
-        ) : null}
+          {product.subtitle ? (
+            <Text style={[theme.typography.caption, { color: theme.colors.textMuted }]} numberOfLines={1}>
+              {product.subtitle}
+            </Text>
+          ) : null}
+        </View>
         <View style={styles.footerRow}>
           <PriceText amountMajor={product.pricing.unitPriceGross} currencyCode={product.pricing.currencyCode} />
-          {product.isConfigurable ? <Badge label="Customizable" /> : null}
+          <View testID="product-card-badge-slot" style={styles.badgeSlot}>{product.isConfigurable ? <Badge label="Customizable" /> : null}</View>
         </View>
       </Card>
     </Pressable>
@@ -56,6 +67,15 @@ const styles = StyleSheet.create({
   imageWrap: {
     width: '100%',
     height: 120,
+  },
+  textSlot: {
+    justifyContent: 'flex-start',
+  },
+  /** Height of a `Badge` (caption line + vertical padding), reserved when there is no badge. */
+  badgeSlot: {
+    minHeight: 24,
+    justifyContent: 'center',
+    alignItems: 'flex-start',
   },
   footerRow: {
     marginTop: 8,

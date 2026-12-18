@@ -3,6 +3,7 @@
  * (src/lib/api/addresses.ts) for validation rather than re-implementing the
  * phone/PIN-code regex rules — this form only adds the UI around it.
  */
+import type { JSX } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useEffect, useRef, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
@@ -12,7 +13,7 @@ import type { Address } from '../../../lib/api/checkout'
 import { addressSchema, INDIAN_STATES } from '../../../lib/api/addresses'
 import { useTheme } from '../../../theme'
 import { Button } from '../../../components/ui/Button'
-import { Input } from '../../../components/ui/Input'
+import { Input, type TextInputInstance } from '../../../components/ui/Input'
 
 export interface AddressFormValues {
   fullName: string
@@ -171,11 +172,11 @@ export function AddressForm(props: AddressFormProps): JSX.Element {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const phoneRef = useRef<TextInput>(null)
-  const line1Ref = useRef<TextInput>(null)
-  const line2Ref = useRef<TextInput>(null)
-  const cityRef = useRef<TextInput>(null)
-  const postalCodeRef = useRef<TextInput>(null)
+  const phoneRef = useRef<TextInputInstance>(null)
+  const line1Ref = useRef<TextInputInstance>(null)
+  const line2Ref = useRef<TextInputInstance>(null)
+  const cityRef = useRef<TextInputInstance>(null)
+  const postalCodeRef = useRef<TextInputInstance>(null)
 
   const onValid = async (values: FormValues): Promise<void> => {
     // Preserve the original behavior exactly: a blank-or-whitespace-only
