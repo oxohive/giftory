@@ -2,8 +2,10 @@
 
 import { ApiError, type DealerDocument } from '@gift/api-client'
 import { Button, ErrorNotice, LoadingState } from '@gift/ui'
+import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { fetchOnboardingStatus, type OnboardingStatusResponse } from '@/lib/features/onboarding/api'
+import { getDocumentsSummary } from '@/lib/features/onboarding/statusCopy'
 import {
   DEALER_DOCUMENT_MIME_PATTERN,
   DEALER_DOCUMENT_TYPES,
@@ -287,6 +289,8 @@ export function DocumentUploadPanel() {
   if (!status) return null
 
   const canUpload = status.kycStatus === 'pending_verification' || status.kycStatus === 'under_review'
+  const uploadedCount = DEALER_DOCUMENT_TYPES.filter((type) => documentsByType.has(type)).length
+  const summary = getDocumentsSummary(status.kycStatus, uploadedCount, DEALER_DOCUMENT_TYPES.length)
 
   return (
     <div className="grid gap-4">
@@ -297,6 +301,27 @@ export function DocumentUploadPanel() {
           copy for that type.
         </p>
       </div>
+      {summary ? (
+        <div
+          role="status"
+          className={
+            summary.tone === 'success'
+              ? 'grid gap-2 rounded-md border border-success/40 bg-success/10 p-4'
+              : 'grid gap-1 rounded-md border border-border bg-surface-muted p-4'
+          }
+        >
+          <p className="text-sm font-semibold text-foreground">{summary.title}</p>
+          <p className="text-sm text-foreground">{summary.message}</p>
+          {summary.submitted ? (
+            <Link
+              href="/onboarding/status"
+              className="inline-flex h-9 w-fit items-center justify-center rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground hover:brightness-90"
+            >
+              View application status
+            </Link>
+          ) : null}
+        </div>
+      ) : null}
       <div className="grid gap-3">
         {DEALER_DOCUMENT_TYPES.map((type) => (
           <DocumentTypeRow

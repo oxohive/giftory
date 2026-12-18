@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation'
 import { LogoutButton } from '@/components/auth/LogoutButton'
 import { decideAccess } from '@/lib/auth/access'
 import { getDealerAccess } from '@/lib/auth/session'
+import { getPendingCopy } from '@/lib/features/onboarding/statusCopy'
 
 export const metadata: Metadata = { title: 'Application status' }
 
@@ -25,21 +26,28 @@ export default async function PendingPage() {
 
   const isRejected = access.kind === 'rejected'
   const kycStatus = isRejected ? 'rejected' : access.kycStatus
+  const pendingCopy = getPendingCopy(kycStatus)
 
   return (
     <div className="grid gap-4">
       <div>
         <h1 className="text-lg font-semibold text-foreground">Application status</h1>
         <p className="text-sm text-muted-foreground">
-          {isRejected
-            ? 'Your dealer application was not approved.'
-            : 'Your dealer application is being reviewed. We will email you once a decision is made.'}
+          {isRejected ? 'Your dealer application was not approved.' : pendingCopy.intro}
         </p>
       </div>
       <div className="flex items-center gap-2">
         <span className="text-sm text-muted-foreground">Status</span>
         <StatusBadge value={kycStatus} />
       </div>
+      {!isRejected && pendingCopy.action ? (
+        <Link
+          href={pendingCopy.action.href}
+          className="inline-flex h-10 w-fit items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:brightness-90"
+        >
+          {pendingCopy.action.label}
+        </Link>
+      ) : null}
       {isRejected ? (
         <>
           <p className="text-sm text-foreground">
