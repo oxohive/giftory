@@ -140,7 +140,7 @@ export default function CartScreen({ navigation }: Props): JSX.Element {
     return (
       <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
         {screenHeader}
-        <ErrorState message={cartErrorMessage(error)} />
+        <ErrorState error={error} title="Couldn't load your cart" onRetry={onRefresh} fill />
       </View>
     )
   }

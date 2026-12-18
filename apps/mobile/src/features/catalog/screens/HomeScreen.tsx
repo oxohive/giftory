@@ -7,12 +7,12 @@ import type { CatalogStackParamList } from '../../../navigation/types'
 import { useTheme } from '../../../theme'
 import { ErrorState } from '../../../components/ui/ErrorState'
 import { EmptyState } from '../../../components/ui/EmptyState'
-import { LoadingState } from '../../../components/ui/LoadingState'
 import { Button } from '../../../components/ui/Button'
 import { Card } from '../../../components/ui/Card'
 import { PriceText } from '../../../components/ui/PriceText'
 import { ProductImage } from '../../../components/ui/ProductImage'
 import Animated from 'react-native-reanimated'
+import { HeroSkeleton, HomeSkeleton, ProductRailSkeleton } from '../../../components/ui/skeletons'
 import { useCollapsingHeader } from '../../../components/ui/useCollapsingHeader'
 import { ScreenHeader } from '../../../components/ui/ScreenHeader'
 import { IconButton } from '../../../components/ui/IconButton'
@@ -59,8 +59,13 @@ export default function HomeScreen({ navigation }: Props): JSX.Element {
   const theme = useTheme()
   const { guard } = useSingleTapNavigation()
   const { data: occasions, isLoading: occasionsLoading, isError: occasionsError, error, refetch } = useOccasions()
-  const { data: hero, isLoading: heroLoading } = useProducts(HERO_QUERY)
-  const { data: collection, isLoading: collectionLoading } = useProducts(COLLECTION_QUERY)
+  const { data: hero, isLoading: heroLoading, error: heroError, refetch: refetchHero } = useProducts(HERO_QUERY)
+  const {
+    data: collection,
+    isLoading: collectionLoading,
+    error: collectionError,
+    refetch: refetchCollection,
+  } = useProducts(COLLECTION_QUERY)
   const { cart } = useCart()
   const header = useCollapsingHeader()
 
@@ -72,38 +77,74 @@ export default function HomeScreen({ navigation }: Props): JSX.Element {
     navigation.navigate('ProductList', undefined)
   })
 
+  /** The search bar on Home opens Products with its search box focused (and the keyboard up). */
+  const goToSearch = guard(() => {
+    navigation.navigate('ProductList', { focusSearch: Date.now() })
+  })
+
   const goToProduct = guard((handle: string) => {
     navigation.navigate('ProductDetail', { handle })
   })
 
   const goToCart = guard(() => navigation.getParent()?.navigate('Cart'))
 
+  const cartCount = cart?.totals.itemCount ?? 0
+
+  const screenHeader = (
+    <ScreenHeader
+      title="Giftory"
+      titleIcon="gift"
+      rightAction={
+        <IconButton
+          icon="bag-handle-outline"
+          size="sm"
+          accessibilityLabel={`Cart, ${cartCount} item${cartCount === 1 ? '' : 's'}`}
+          onPress={goToCart}
+          badgeCount={cartCount}
+        />
+      }
+    />
+  )
+
+  // Loading / error / empty keep the normal header and a proper frame (before, the bare error
+  // text sat under the status bar with no header at all).
   if (occasionsLoading) {
-    return <LoadingState label="Loading Giftory..." />
+    return (
+      <View style={{ flex: 1, backgroundColor: theme.colors.background }}>
+        {screenHeader}
+        <ScrollView scrollEnabled={false} showsVerticalScrollIndicator={false}>
+          <HomeSkeleton />
+        </ScrollView>
+      </View>
+    )
   }
 
   if (occasionsError) {
     return (
-      <ErrorState
-        message={error?.message ?? 'Failed to load occasions'}
-        onRetry={() => refetch()}
-      />
+      <View style={{ flex: 1, backgroundColor: theme.colors.background }}>
+        {screenHeader}
+        <ErrorState error={error} onRetry={() => refetch()} fill />
+      </View>
     )
   }
 
   if (!occasions || occasions.length === 0) {
     return (
-      <EmptyState
-        title="No occasions available right now"
-        description="Check back soon, or browse the full catalog instead."
-        action={<Button title="Browse all gifts" onPress={goToAllProducts} />}
-      />
+      <View style={{ flex: 1, backgroundColor: theme.colors.background }}>
+        {screenHeader}
+        <View style={{ flex: 1, justifyContent: 'center' }}>
+          <EmptyState
+            title="No occasions available right now"
+            description="Check back soon, or browse the full catalog instead."
+            action={<Button title="Browse all gifts" onPress={goToAllProducts} />}
+          />
+        </View>
+      </View>
     )
   }
 
   const heroProduct = hero?.items[0]
   const collectionProducts = (collection?.items ?? []).filter((p) => p.id !== heroProduct?.id).slice(0, 6)
-  const cartCount = cart?.totals.itemCount ?? 0
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.background }}>
@@ -115,14 +156,19 @@ export default function HomeScreen({ navigation }: Props): JSX.Element {
       >
       <View style={{ paddingHorizontal: 16, marginTop: theme.spacing(1) }}>
         <Text style={[theme.typography.label, styles.overline, { color: theme.colors.textMuted }]}>{greeting()}</Text>
-        <Text style={[theme.typography.display, { color: theme.colors.text, marginTop: theme.spacing(0.5) }]}>
+        <Text
+          style={[
+            theme.typography.display,
+            { color: theme.colors.text, marginTop: theme.spacing(0.5), fontSize: 30, lineHeight: 36 },
+          ]}
+        >
           Find the perfect gift
         </Text>
       </View>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Search gifts, hampers, and occasions"
-        onPress={goToAllProducts}
+        onPress={goToSearch}
         style={[
           pressableStyles.full,
           {
@@ -156,8 +202,12 @@ export default function HomeScreen({ navigation }: Props): JSX.Element {
       </ScrollView>
 
       {heroLoading ? (
-        <View style={{ marginTop: theme.spacing(2) }}>
-          <LoadingState />
+        <View style={{ marginTop: theme.spacing(4), paddingHorizontal: 16 }}>
+          <HeroSkeleton />
+        </View>
+      ) : heroError && !heroProduct ? (
+        <View style={{ marginTop: theme.spacing(4), paddingHorizontal: 16 }}>
+          <ErrorState error={heroError} title="Couldn't load featured gifts" onRetry={() => refetchHero()} />
         </View>
       ) : heroProduct ? (
         <View style={{ marginTop: theme.spacing(4) }}>
@@ -196,7 +246,20 @@ export default function HomeScreen({ navigation }: Props): JSX.Element {
         </View>
       ) : null}
 
-      {!collectionLoading && collectionProducts.length > 0 ? (
+      {collectionLoading ? (
+        <View style={{ marginTop: theme.spacing(4) }}>
+          <View style={{ paddingHorizontal: 16 }}>
+            <Text style={[theme.typography.subheading, { color: theme.colors.text }]}>More to discover</Text>
+          </View>
+          <View style={{ marginTop: theme.spacing(1.5), paddingLeft: 16 }}>
+            <ProductRailSkeleton />
+          </View>
+        </View>
+      ) : collectionError && collectionProducts.length === 0 ? (
+        <View style={{ marginTop: theme.spacing(4), paddingHorizontal: 16 }}>
+          <ErrorState error={collectionError} title="Couldn't load more gifts" onRetry={() => refetchCollection()} />
+        </View>
+      ) : collectionProducts.length > 0 ? (
         <View style={{ marginTop: theme.spacing(4) }}>
           <View style={styles.sectionHeaderRow}>
             <View>
@@ -238,23 +301,7 @@ export default function HomeScreen({ navigation }: Props): JSX.Element {
         style={[styles.floatingHeader, { backgroundColor: theme.colors.background }, header.style]}
         onLayout={header.onLayout}
       >
-        {/* The shared header every other screen uses too — see ScreenHeader's
-            own doc comment for why this replaced a one-off masthead here. */}
-        <ScreenHeader
-          title="Giftory"
-          titleIcon="gift"
-          rightAction={
-            <>
-              <IconButton
-                icon="bag-handle-outline"
-                size="sm"
-                accessibilityLabel={`Cart, ${cartCount} item${cartCount === 1 ? '' : 's'}`}
-                onPress={goToCart}
-                badgeCount={cartCount}
-              />
-            </>
-          }
-        />
+        {screenHeader}
       </Animated.View>
     </View>
   )

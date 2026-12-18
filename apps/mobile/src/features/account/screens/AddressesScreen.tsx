@@ -32,6 +32,9 @@ import { EmptyState } from '../../../components/ui/EmptyState'
 import { ErrorState } from '../../../components/ui/ErrorState'
 import { LoadingState } from '../../../components/ui/LoadingState'
 import { ScreenHeader } from '../../../components/ui/ScreenHeader'
+import { RowListSkeleton } from '../../../components/ui/skeletons'
+import { classifyApiError } from '../../../lib/api/errors'
+import { retryTransient } from '../../../lib/api/retryPolicy'
 import { CollapsingHeader } from '../../../components/ui/CollapsingHeader'
 import { useCollapsingHeader } from '../../../components/ui/useCollapsingHeader'
 import Animated from 'react-native-reanimated'
@@ -58,15 +61,13 @@ export default function AddressesScreen({ navigation }: Props): JSX.Element {
     setError(null)
     setIsGated(false)
     try {
-      const items = await listAddresses()
+      const items = await retryTransient(() => listAddresses())
       setAddresses(items)
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
         setIsGated(true)
-      } else if (err instanceof ApiError) {
-        setError(err.message)
       } else {
-        setError('Something went wrong loading your addresses.')
+        setError(classifyApiError(err).message)
       }
     } finally {
       setIsLoading(false)
@@ -128,7 +129,7 @@ export default function AddressesScreen({ navigation }: Props): JSX.Element {
     return (
       <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
         {screenHeader}
-        <LoadingState label="Loading addresses" />
+        <RowListSkeleton rows={2} label="Loading addresses" />
       </View>
     )
   }
@@ -157,7 +158,7 @@ export default function AddressesScreen({ navigation }: Props): JSX.Element {
     return (
       <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
         {screenHeader}
-        <ErrorState message={error} onRetry={load} />
+        <ErrorState title="Couldn't load your addresses" message={error} onRetry={load} fill />
       </View>
     )
   }

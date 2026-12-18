@@ -4,13 +4,15 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import type { CheckoutStackParamList } from '../../../navigation/types'
 import { getShippingMethods } from '../../../lib/api/checkout'
 import type { ShippingMethod } from '../../../lib/api/checkout'
-import { ApiError } from '../../../lib/api/errors'
 import { Button } from '../../../components/ui/Button'
 import { Card } from '../../../components/ui/Card'
 import { ErrorState } from '../../../components/ui/ErrorState'
 import { LoadingState } from '../../../components/ui/LoadingState'
 import { PriceText } from '../../../components/ui/PriceText'
 import { ScreenHeader } from '../../../components/ui/ScreenHeader'
+import { RowListSkeleton } from '../../../components/ui/skeletons'
+import { classifyApiError } from '../../../lib/api/errors'
+import { retryTransient } from '../../../lib/api/retryPolicy'
 import { CollapsingHeader } from '../../../components/ui/CollapsingHeader'
 import { useCollapsingHeader } from '../../../components/ui/useCollapsingHeader'
 import Animated from 'react-native-reanimated'
@@ -48,19 +50,17 @@ export default function ShippingScreen({ navigation }: Props) {
     setLoading(true)
     setError(null)
     try {
-      const items = await getShippingMethods({
-        subtotalMajor: cartSubtotalMajor,
-        itemCount: cartItemCount,
-        postalCode,
-      })
+      const items = await retryTransient(() =>
+        getShippingMethods({
+          subtotalMajor: cartSubtotalMajor,
+          itemCount: cartItemCount,
+          postalCode,
+        }),
+      )
       setMethods(items)
       setSelectedId((current) => (current && items.some((m) => m.id === current) ? current : items[0]?.id ?? null))
     } catch (err) {
-      setError(
-        err instanceof ApiError
-          ? err.message
-          : 'Could not load shipping methods. Check your connection and try again.',
-      )
+      setError(classifyApiError(err).message)
     } finally {
       setLoading(false)
     }
@@ -76,7 +76,7 @@ export default function ShippingScreen({ navigation }: Props) {
     return (
       <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
         {screenHeader}
-        <LoadingState label="Loading shipping options..." />
+        <RowListSkeleton rows={2} label="Loading shipping options" />
       </View>
     )
   }
@@ -84,7 +84,7 @@ export default function ShippingScreen({ navigation }: Props) {
     return (
       <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
         {screenHeader}
-        <ErrorState message={error} onRetry={load} />
+        <ErrorState title="Couldn't load shipping options" message={error} onRetry={load} fill />
       </View>
     )
   }
@@ -92,7 +92,12 @@ export default function ShippingScreen({ navigation }: Props) {
     return (
       <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
         {screenHeader}
-        <ErrorState message="No shipping methods are available for this address." onRetry={load} />
+        <ErrorState
+          title="No shipping options"
+          message="No shipping methods are available for this address."
+          onRetry={load}
+          fill
+        />
       </View>
     )
   }

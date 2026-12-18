@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react'
 import { BackHandler, ScrollView, StyleSheet, Text, View } from 'react-native'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import type { CheckoutStackParamList } from '../../../navigation/types'
-import { ApiError } from '../../../lib/api/errors'
 import { getOrder } from '../../../lib/api/orders'
 import type { OrderDetail } from '../../../lib/api/orders'
 import { Badge } from '../../../components/ui/Badge'
@@ -12,6 +11,9 @@ import { ErrorState } from '../../../components/ui/ErrorState'
 import { LoadingState } from '../../../components/ui/LoadingState'
 import { PriceText } from '../../../components/ui/PriceText'
 import { ScreenHeader } from '../../../components/ui/ScreenHeader'
+import { DetailSkeleton } from '../../../components/ui/skeletons'
+import { classifyApiError } from '../../../lib/api/errors'
+import { retryTransient } from '../../../lib/api/retryPolicy'
 import { CollapsingHeader } from '../../../components/ui/CollapsingHeader'
 import { useCollapsingHeader } from '../../../components/ui/useCollapsingHeader'
 import Animated from 'react-native-reanimated'
@@ -38,6 +40,7 @@ export default function ConfirmationScreen({ route, navigation }: Props) {
   const [order, setOrder] = useState<OrderDetail | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     let cancelled = false
@@ -45,15 +48,11 @@ export default function ConfirmationScreen({ route, navigation }: Props) {
       setLoading(true)
       setError(null)
       try {
-        const detail = await getOrder(orderId)
+        const detail = await retryTransient(() => getOrder(orderId))
         if (!cancelled) setOrder(detail)
       } catch (err) {
         if (!cancelled) {
-          setError(
-            err instanceof ApiError
-              ? err.message
-              : "Your order was placed, but we couldn't load its details right now.",
-          )
+          setError(`Your order was placed, but we couldn't load its details right now. ${classifyApiError(err).message}`)
         }
       } finally {
         if (!cancelled) setLoading(false)
@@ -63,7 +62,7 @@ export default function ConfirmationScreen({ route, navigation }: Props) {
     return () => {
       cancelled = true
     }
-  }, [orderId])
+  }, [orderId, attempt])
 
   useEffect(() => {
     // The order is confirmed at this point (we only get here after a
@@ -121,7 +120,7 @@ export default function ConfirmationScreen({ route, navigation }: Props) {
     return (
       <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
         {screenHeader}
-        <LoadingState label="Loading your order..." />
+        <DetailSkeleton label="Loading your order" />
       </View>
     )
   }
@@ -138,7 +137,7 @@ export default function ConfirmationScreen({ route, navigation }: Props) {
       <Text style={[theme.typography.heading, { color: theme.colors.text }]}>Thank you!</Text>
 
       {error ? (
-        <ErrorState message={error} />
+        <ErrorState title="Couldn't load order details" message={error} onRetry={() => setAttempt((a) => a + 1)} />
       ) : order ? (
         <>
           <Card>

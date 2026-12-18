@@ -45,6 +45,7 @@ import { Card } from '../../../components/ui/Card'
 import { EmptyState } from '../../../components/ui/EmptyState'
 import { LoadingState } from '../../../components/ui/LoadingState'
 import { ScreenHeader } from '../../../components/ui/ScreenHeader'
+import { RowListSkeleton } from '../../../components/ui/skeletons'
 import { CollapsingHeader } from '../../../components/ui/CollapsingHeader'
 import { useCollapsingHeader } from '../../../components/ui/useCollapsingHeader'
 import Animated from 'react-native-reanimated'
@@ -141,7 +142,7 @@ export default function AccountScreen({ navigation }: Props): JSX.Element {
       </View>
 
       {isLoading ? (
-        <LoadingState label="Loading your orders" />
+        <RowListSkeleton rows={2} label="Loading your orders" />
       ) : orders.length === 0 ? (
         <EmptyState
           title="No orders yet"
