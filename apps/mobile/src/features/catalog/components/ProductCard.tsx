@@ -27,7 +27,7 @@ export function ProductCard(props: ProductCardProps): JSX.Element {
       accessibilityLabel={product.title}
       style={[styles.wrapper, style]}
     >
-      <Card>
+      <Card style={{ shadowOpacity: 0, elevation: 0 }}>
         <ProductImage uri={product.imageUrl} style={styles.imageWrap} accessibilityLabel={product.title} />
         {/*
           Fixed-height slots so every card is the same size whatever the data:

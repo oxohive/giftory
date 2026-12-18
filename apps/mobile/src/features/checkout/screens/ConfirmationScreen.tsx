@@ -12,6 +12,9 @@ import { ErrorState } from '../../../components/ui/ErrorState'
 import { LoadingState } from '../../../components/ui/LoadingState'
 import { PriceText } from '../../../components/ui/PriceText'
 import { ScreenHeader } from '../../../components/ui/ScreenHeader'
+import { CollapsingHeader } from '../../../components/ui/CollapsingHeader'
+import { useCollapsingHeader } from '../../../components/ui/useCollapsingHeader'
+import Animated from 'react-native-reanimated'
 import { useToast } from '../../../components/ui/Toast'
 import { haptics } from '../../../lib/haptics'
 import { useSingleTapNavigation } from '../../../lib/useSingleTapNavigation'
@@ -24,6 +27,7 @@ type Props = NativeStackScreenProps<CheckoutStackParamList, 'Confirmation'>
 
 export default function ConfirmationScreen({ route, navigation }: Props) {
   const theme = useTheme()
+  const collapse = useCollapsingHeader()
   const session = useCheckoutSession()
   const { guard } = useSingleTapNavigation()
   const { orderId } = route.params
@@ -124,8 +128,12 @@ export default function ConfirmationScreen({ route, navigation }: Props) {
 
   return (
     <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
-      {screenHeader}
-      <ScrollView contentContainerStyle={{ padding: theme.spacing(2), gap: theme.spacing(1.5) }}>
+      <Animated.ScrollView
+        onScroll={collapse.onScroll}
+        showsVerticalScrollIndicator={false}
+        scrollEventThrottle={16}
+        contentContainerStyle={[{ padding: theme.spacing(2), gap: theme.spacing(1.5) }, { paddingTop: collapse.height + theme.spacing(1) }]}
+      >
       <Badge label="Order placed" tone="success" />
       <Text style={[theme.typography.heading, { color: theme.colors.text }]}>Thank you!</Text>
 
@@ -181,7 +189,8 @@ export default function ConfirmationScreen({ route, navigation }: Props) {
       ) : null}
 
       <Button title="Continue shopping" onPress={guardedContinueShopping} />
-      </ScrollView>
+      </Animated.ScrollView>
+      <CollapsingHeader collapse={collapse}>{screenHeader}</CollapsingHeader>
     </View>
   )
 }

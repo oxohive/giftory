@@ -8,6 +8,9 @@ import { useTheme } from '../../../theme'
 import { ErrorState } from '../../../components/ui/ErrorState'
 import { EmptyState } from '../../../components/ui/EmptyState'
 import { ScreenHeader } from '../../../components/ui/ScreenHeader'
+import { CollapsingHeader } from '../../../components/ui/CollapsingHeader'
+import { useCollapsingHeader } from '../../../components/ui/useCollapsingHeader'
+import Animated from 'react-native-reanimated'
 import { useProducts } from '../hooks/useProducts'
 import { useCategories } from '../hooks/useCategories'
 import { useOccasions } from '../hooks/useOccasions'
@@ -38,6 +41,7 @@ function parsePrice(raw: string): number | undefined {
  */
 export default function ProductListScreen({ navigation, route }: Props): JSX.Element {
   const theme = useTheme()
+  const collapse = useCollapsingHeader()
   const params = route.params
 
   // NOTE: `CatalogStackParamList['ProductList']` names this nav param `category`
@@ -137,6 +141,7 @@ export default function ProductListScreen({ navigation, route }: Props): JSX.Ele
       <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
         {screenHeader}
         <FlatList
+          showsVerticalScrollIndicator={false}
           data={SKELETON_PLACEHOLDERS}
           keyExtractor={(item) => item}
           numColumns={2}
@@ -168,6 +173,7 @@ export default function ProductListScreen({ navigation, route }: Props): JSX.Ele
       <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
         {screenHeader}
         <FlatList
+          showsVerticalScrollIndicator={false}
           data={[]}
           keyExtractor={() => 'empty'}
           renderItem={() => null}
@@ -190,16 +196,23 @@ export default function ProductListScreen({ navigation, route }: Props): JSX.Ele
 
   return (
     <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
-      {screenHeader}
-      <FlatList
+      <Animated.FlatList
         data={data.items}
         keyExtractor={(item) => item.id}
         numColumns={2}
-        contentContainerStyle={{ padding: theme.spacing(2) }}
+        onScroll={collapse.onScroll}
+        showsVerticalScrollIndicator={false}
+        scrollEventThrottle={16}
+        contentContainerStyle={[{ padding: theme.spacing(2) }, { paddingTop: collapse.height + theme.spacing(1) }]}
         columnWrapperStyle={styles.row}
         ListHeaderComponent={header}
         refreshControl={
-          <RefreshControl refreshing={isFetching} onRefresh={() => { void refetch() }} tintColor={theme.colors.primary} />
+          <RefreshControl
+            refreshing={isFetching}
+            onRefresh={() => { void refetch() }}
+            tintColor={theme.colors.primary}
+            progressViewOffset={collapse.height}
+          />
         }
         renderItem={({ item }) => (
           <ProductCard
@@ -208,6 +221,7 @@ export default function ProductListScreen({ navigation, route }: Props): JSX.Ele
           />
         )}
       />
+      <CollapsingHeader collapse={collapse}>{screenHeader}</CollapsingHeader>
       {filtersSheet}
     </View>
   )

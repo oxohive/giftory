@@ -35,7 +35,7 @@
  * guest's order.
  */
 import type { JSX } from 'react'
-import { useCallback } from 'react'
+import { Fragment, useCallback } from 'react'
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import type { AccountStackParamList } from '../../../navigation/types'
@@ -45,6 +45,9 @@ import { Card } from '../../../components/ui/Card'
 import { EmptyState } from '../../../components/ui/EmptyState'
 import { LoadingState } from '../../../components/ui/LoadingState'
 import { ScreenHeader } from '../../../components/ui/ScreenHeader'
+import { CollapsingHeader } from '../../../components/ui/CollapsingHeader'
+import { useCollapsingHeader } from '../../../components/ui/useCollapsingHeader'
+import Animated from 'react-native-reanimated'
 import { useLocalOrderHistory, type TrackedOrder } from '../../orders/hooks/useLocalOrderHistory'
 
 type Props = NativeStackScreenProps<AccountStackParamList, 'Account'>
@@ -58,6 +61,7 @@ function formatPlacedAt(iso: string): string {
 
 export default function AccountScreen({ navigation }: Props): JSX.Element {
   const theme = useTheme()
+  const collapse = useCollapsingHeader()
   const { orders, isLoading } = useLocalOrderHistory()
 
   const handleOpenOrder = useCallback(
@@ -95,7 +99,12 @@ export default function AccountScreen({ navigation }: Props): JSX.Element {
 
   return (
     <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
-      <ScreenHeader title="Account" />
+      <Animated.ScrollView
+        onScroll={collapse.onScroll}
+        showsVerticalScrollIndicator={false}
+        scrollEventThrottle={16}
+        contentContainerStyle={[{ paddingBottom: theme.spacing(3) }, { paddingTop: collapse.height + theme.spacing(1) }]}
+      >
       <View style={{ paddingHorizontal: theme.spacing(2) }}>
         <Card style={{ marginTop: theme.spacing(2) }}>
           <Badge label="Browsing as guest" tone="warning" />
@@ -139,13 +148,16 @@ export default function AccountScreen({ navigation }: Props): JSX.Element {
           description="Orders you place on this device will show up here so you can track them."
         />
       ) : (
-        <FlatList
-          data={orders}
-          keyExtractor={(item) => item.orderId}
-          renderItem={renderOrder}
-          contentContainerStyle={{ paddingHorizontal: theme.spacing(2), paddingBottom: theme.spacing(3) }}
-        />
+        <View style={{ paddingHorizontal: theme.spacing(2) }}>
+          {orders.map((item) => (
+            <Fragment key={item.orderId}>{renderOrder({ item })}</Fragment>
+          ))}
+        </View>
       )}
+      </Animated.ScrollView>
+      <CollapsingHeader collapse={collapse}>
+        <ScreenHeader title="Account" />
+      </CollapsingHeader>
     </View>
   )
 }

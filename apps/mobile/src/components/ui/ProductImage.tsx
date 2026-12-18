@@ -44,6 +44,8 @@ export function ProductImage(props: ProductImageProps): JSX.Element {
     if (failed) setFailed(false)
   }
 
+  // Missing-image tile: a warm tint of the accent colour with an accent glyph, so
+  // a product without a photo still looks designed rather than empty.
   const sharedStyle = {
     aspectRatio,
     backgroundColor: theme.colors.background,
@@ -53,10 +55,10 @@ export function ProductImage(props: ProductImageProps): JSX.Element {
   if (!uri || failed) {
     return (
       <View
-        style={[styles.base, styles.placeholder, sharedStyle, style as StyleProp<ViewStyle>]}
+        style={[styles.base, styles.placeholder, sharedStyle, { backgroundColor: `${theme.colors.accent}1F` }, style as StyleProp<ViewStyle>]}
         accessibilityLabel={accessibilityLabel}
       >
-        <Ionicons name="gift-outline" size={theme.sizes.icon.lg} color={theme.colors.textMuted} />
+        <Ionicons name="gift-outline" size={theme.sizes.icon.lg} color={theme.colors.accent} />
       </View>
     )
   }

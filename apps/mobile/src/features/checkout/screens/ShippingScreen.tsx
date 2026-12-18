@@ -11,6 +11,9 @@ import { ErrorState } from '../../../components/ui/ErrorState'
 import { LoadingState } from '../../../components/ui/LoadingState'
 import { PriceText } from '../../../components/ui/PriceText'
 import { ScreenHeader } from '../../../components/ui/ScreenHeader'
+import { CollapsingHeader } from '../../../components/ui/CollapsingHeader'
+import { useCollapsingHeader } from '../../../components/ui/useCollapsingHeader'
+import Animated from 'react-native-reanimated'
 import { useTheme } from '../../../theme'
 import { useCheckoutSession } from '../hooks/useCheckoutSession'
 import { useCart } from '../../cart/hooks/useCart'
@@ -20,6 +23,7 @@ type Props = NativeStackScreenProps<CheckoutStackParamList, 'Shipping'>
 
 export default function ShippingScreen({ navigation }: Props) {
   const theme = useTheme()
+  const collapse = useCollapsingHeader()
   const session = useCheckoutSession()
   const { guard } = useSingleTapNavigation()
   const postalCode = session.address?.postalCode
@@ -98,8 +102,12 @@ export default function ShippingScreen({ navigation }: Props) {
 
   return (
     <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
-      {screenHeader}
-      <ScrollView contentContainerStyle={{ padding: theme.spacing(2), gap: theme.spacing(1.5) }}>
+      <Animated.ScrollView
+        onScroll={collapse.onScroll}
+        showsVerticalScrollIndicator={false}
+        scrollEventThrottle={16}
+        contentContainerStyle={[{ padding: theme.spacing(2), gap: theme.spacing(1.5) }, { paddingTop: collapse.height + theme.spacing(1) }]}
+      >
       {methods.map((method) => {
         const isSelected = method.id === selected.id
         return (
@@ -141,7 +149,8 @@ export default function ShippingScreen({ navigation }: Props) {
           navigation.navigate('Payment')
         })}
       />
-      </ScrollView>
+      </Animated.ScrollView>
+      <CollapsingHeader collapse={collapse}>{screenHeader}</CollapsingHeader>
     </View>
   )
 }

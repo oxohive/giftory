@@ -20,6 +20,9 @@ import { ErrorState } from '../../../components/ui/ErrorState'
 import { LoadingState } from '../../../components/ui/LoadingState'
 import { PriceText } from '../../../components/ui/PriceText'
 import { ScreenHeader } from '../../../components/ui/ScreenHeader'
+import { CollapsingHeader } from '../../../components/ui/CollapsingHeader'
+import { useCollapsingHeader } from '../../../components/ui/useCollapsingHeader'
+import Animated from 'react-native-reanimated'
 
 type Props = NativeStackScreenProps<AccountStackParamList, 'OrderDetail'>
 
@@ -66,6 +69,7 @@ function formatPlacedAt(iso: string): string {
 export default function OrderDetailScreen({ route, navigation }: Props): JSX.Element {
   const { orderId } = route.params
   const theme = useTheme()
+  const collapse = useCollapsingHeader()
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<unknown>(null)
   const [order, setOrder] = useState<OrderDetail | null>(null)
@@ -113,8 +117,12 @@ export default function OrderDetailScreen({ route, navigation }: Props): JSX.Ele
 
   return (
     <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
-      {screenHeader}
-      <ScrollView contentContainerStyle={{ padding: theme.spacing(2) }}>
+      <Animated.ScrollView
+        onScroll={collapse.onScroll}
+        showsVerticalScrollIndicator={false}
+        scrollEventThrottle={16}
+        contentContainerStyle={[{ padding: theme.spacing(2) }, { paddingTop: collapse.height + theme.spacing(1) }]}
+      >
       <Text style={[theme.typography.heading, { color: theme.colors.text }]}>{order.orderNumber}</Text>
       <Text style={[theme.typography.caption, { color: theme.colors.textMuted, marginTop: theme.spacing(0.5) }]}>
         Placed {formatPlacedAt(order.placedAt)}
@@ -194,7 +202,8 @@ export default function OrderDetailScreen({ route, navigation }: Props): JSX.Ele
           <PriceText amountMajor={order.grandTotalGrossMajor} currencyCode={order.currencyCode} />
         </View>
       </Card>
-      </ScrollView>
+      </Animated.ScrollView>
+      <CollapsingHeader collapse={collapse}>{screenHeader}</CollapsingHeader>
     </View>
   )
 }

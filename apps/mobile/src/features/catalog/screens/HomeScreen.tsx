@@ -10,9 +10,10 @@ import { EmptyState } from '../../../components/ui/EmptyState'
 import { LoadingState } from '../../../components/ui/LoadingState'
 import { Button } from '../../../components/ui/Button'
 import { Card } from '../../../components/ui/Card'
-import { Badge } from '../../../components/ui/Badge'
 import { PriceText } from '../../../components/ui/PriceText'
 import { ProductImage } from '../../../components/ui/ProductImage'
+import Animated from 'react-native-reanimated'
+import { useCollapsingHeader } from '../../../components/ui/useCollapsingHeader'
 import { ScreenHeader } from '../../../components/ui/ScreenHeader'
 import { IconButton } from '../../../components/ui/IconButton'
 import { useOccasions } from '../hooks/useOccasions'
@@ -43,6 +44,17 @@ const COLLECTION_QUERY = { pageSize: 7, sort: 'newest' as const }
  * notifications bell (no notifications feature), and decorative ingredient
  * chips on the hero (no such field on `Product`).
  */
+/** Time-of-day greeting (guest mode has no customer name to address). */
+function greeting(now = new Date()): string {
+  const hour = now.getHours()
+  if (hour < 12) return 'Good morning'
+  if (hour < 17) return 'Good afternoon'
+  return 'Good evening'
+}
+
+/** Flat card: no shadow, so cards sit on the ivory page as a quiet tonal surface. */
+const flatCard = { shadowOpacity: 0, elevation: 0 } as const
+
 export default function HomeScreen({ navigation }: Props): JSX.Element {
   const theme = useTheme()
   const { guard } = useSingleTapNavigation()
@@ -50,6 +62,7 @@ export default function HomeScreen({ navigation }: Props): JSX.Element {
   const { data: hero, isLoading: heroLoading } = useProducts(HERO_QUERY)
   const { data: collection, isLoading: collectionLoading } = useProducts(COLLECTION_QUERY)
   const { cart } = useCart()
+  const header = useCollapsingHeader()
 
   const goToOccasion = guard((occasion: Occasion) => {
     navigation.navigate('ProductList', { occasion: occasion.code })
@@ -94,34 +107,18 @@ export default function HomeScreen({ navigation }: Props): JSX.Element {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.background }}>
-      {/* The shared header every other screen uses too — see ScreenHeader's
-          own doc comment for why this replaced a one-off masthead here. */}
-      <ScreenHeader
-        title="Giftory"
-        titleIcon="gift"
-        rightAction={
-          <>
-            <IconButton icon="search" size="sm" accessibilityLabel="Search products" onPress={goToAllProducts} />
-            <IconButton
-              icon="bag-handle-outline"
-              size="sm"
-              accessibilityLabel={`Cart, ${cartCount} item${cartCount === 1 ? '' : 's'}`}
-              onPress={goToCart}
-              badgeCount={cartCount}
-            />
-          </>
-        }
-      />
-
-      <Text
-        style={[
-          theme.typography.body,
-          { color: theme.colors.textMuted, paddingHorizontal: 16, marginTop: theme.spacing(0.5) },
-        ]}
+      <Animated.ScrollView
+        onScroll={header.onScroll}
+        showsVerticalScrollIndicator={false}
+        scrollEventThrottle={16}
+        contentContainerStyle={[styles.scroll, { paddingTop: header.height }]}
       >
-        Curated gifts for every occasion
-      </Text>
-
+      <View style={{ paddingHorizontal: 16, marginTop: theme.spacing(1) }}>
+        <Text style={[theme.typography.label, styles.overline, { color: theme.colors.textMuted }]}>{greeting()}</Text>
+        <Text style={[theme.typography.display, { color: theme.colors.text, marginTop: theme.spacing(0.5) }]}>
+          Find the perfect gift
+        </Text>
+      </View>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Search gifts, hampers, and occasions"
@@ -132,7 +129,7 @@ export default function HomeScreen({ navigation }: Props): JSX.Element {
             backgroundColor: theme.colors.surface,
             borderColor: theme.colors.border,
             marginHorizontal: 16,
-            marginTop: theme.spacing(2),
+            marginTop: theme.spacing(3),
           },
         ]}
       >
@@ -142,11 +139,10 @@ export default function HomeScreen({ navigation }: Props): JSX.Element {
         </Text>
       </Pressable>
 
-      <ScrollView contentContainerStyle={styles.scroll}>
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        style={{ marginTop: theme.spacing(2) }}
+        style={{ marginTop: theme.spacing(3) }}
         contentContainerStyle={[styles.chipRow, styles.rowStretch]}
       >
         {occasions.map((occasion) => (
@@ -164,11 +160,11 @@ export default function HomeScreen({ navigation }: Props): JSX.Element {
           <LoadingState />
         </View>
       ) : heroProduct ? (
-        <View style={{ marginTop: theme.spacing(2) }}>
-          <Card style={{ padding: theme.spacing(1.5) }}>
-            <View style={styles.heroBadgeRow}>
-              <Badge label="Curator's pick" tone="success" />
-            </View>
+        <View style={{ marginTop: theme.spacing(4) }}>
+          <Card style={[{ padding: theme.spacing(1.5) }, flatCard]}>
+            <Text style={[theme.typography.label, styles.overline, { color: theme.colors.accent }]}>
+              CURATOR'S PICK
+            </Text>
             <ProductImage
               uri={heroProduct.imageUrl}
               aspectRatio={1.2}
@@ -201,7 +197,7 @@ export default function HomeScreen({ navigation }: Props): JSX.Element {
       ) : null}
 
       {!collectionLoading && collectionProducts.length > 0 ? (
-        <View style={{ marginTop: theme.spacing(3) }}>
+        <View style={{ marginTop: theme.spacing(4) }}>
           <View style={styles.sectionHeaderRow}>
             <View>
               <Text style={[theme.typography.subheading, { color: theme.colors.text }]}>More to discover</Text>
@@ -233,10 +229,33 @@ export default function HomeScreen({ navigation }: Props): JSX.Element {
         </View>
       ) : null}
 
-      <View style={{ marginTop: theme.spacing(3) }}>
+      <View style={{ marginTop: theme.spacing(4) }}>
         <Button title="Browse all gifts" variant="secondary" onPress={goToAllProducts} />
       </View>
-      </ScrollView>
+      </Animated.ScrollView>
+
+      <Animated.View
+        style={[styles.floatingHeader, { backgroundColor: theme.colors.background }, header.style]}
+        onLayout={header.onLayout}
+      >
+        {/* The shared header every other screen uses too — see ScreenHeader's
+            own doc comment for why this replaced a one-off masthead here. */}
+        <ScreenHeader
+          title="Giftory"
+          titleIcon="gift"
+          rightAction={
+            <>
+              <IconButton
+                icon="bag-handle-outline"
+                size="sm"
+                accessibilityLabel={`Cart, ${cartCount} item${cartCount === 1 ? '' : 's'}`}
+                onPress={goToCart}
+                badgeCount={cartCount}
+              />
+            </>
+          }
+        />
+      </Animated.View>
     </View>
   )
 }
@@ -268,8 +287,16 @@ const styles = StyleSheet.create({
   rowStretch: {
     alignItems: 'flex-start',
   },
-  heroBadgeRow: {
-    alignItems: 'center',
+  floatingHeader: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 1,
+  },
+  overline: {
+    letterSpacing: 1.2,
+    textTransform: 'uppercase',
   },
   heroFooter: {
     flexDirection: 'row',

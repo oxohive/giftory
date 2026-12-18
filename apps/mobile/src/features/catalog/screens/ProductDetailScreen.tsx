@@ -13,6 +13,9 @@ import { ErrorState } from '../../../components/ui/ErrorState'
 import { EmptyState } from '../../../components/ui/EmptyState'
 import { ProductImage } from '../../../components/ui/ProductImage'
 import { ScreenHeader } from '../../../components/ui/ScreenHeader'
+import { CollapsingHeader } from '../../../components/ui/CollapsingHeader'
+import { useCollapsingHeader } from '../../../components/ui/useCollapsingHeader'
+import Animated from 'react-native-reanimated'
 import { KeyboardAwareScreen } from '../../../components/ui/KeyboardAwareScreen'
 import { useProductDetail } from '../hooks/useProductDetail'
 import { FilterChip } from '../components/FilterChip'
@@ -29,6 +32,7 @@ type Props = NativeStackScreenProps<CatalogStackParamList, 'ProductDetail'>
  */
 export default function ProductDetailScreen({ route, navigation }: Props): JSX.Element {
   const theme = useTheme()
+  const collapse = useCollapsingHeader()
   const { handle } = route.params
   const { data: product, isLoading, isError, error, refetch } = useProductDetail(handle)
   const { addLine } = useCart()
@@ -100,8 +104,13 @@ export default function ProductDetailScreen({ route, navigation }: Props): JSX.E
   return (
     <KeyboardAwareScreen style={{ backgroundColor: theme.colors.background }}>
     <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
-      {screenHeader}
-      <ScrollView contentContainerStyle={{ padding: theme.spacing(2) }} keyboardShouldPersistTaps="handled">
+      <Animated.ScrollView
+        onScroll={collapse.onScroll}
+        showsVerticalScrollIndicator={false}
+        scrollEventThrottle={16}
+        contentContainerStyle={[{ padding: theme.spacing(2) }, { paddingTop: collapse.height + theme.spacing(1) }]}
+        keyboardShouldPersistTaps="handled"
+      >
       {hasMediaGallery ? (
         <View>
           <FlatList
@@ -245,7 +254,8 @@ export default function ProductDetailScreen({ route, navigation }: Props): JSX.E
           }}
         />
       </View>
-      </ScrollView>
+      </Animated.ScrollView>
+      <CollapsingHeader collapse={collapse}>{screenHeader}</CollapsingHeader>
     </View>
     </KeyboardAwareScreen>
   )

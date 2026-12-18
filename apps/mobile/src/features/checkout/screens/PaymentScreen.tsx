@@ -16,6 +16,9 @@ import { Card } from '../../../components/ui/Card'
 import { ErrorState } from '../../../components/ui/ErrorState'
 import { PriceText } from '../../../components/ui/PriceText'
 import { ScreenHeader } from '../../../components/ui/ScreenHeader'
+import { CollapsingHeader } from '../../../components/ui/CollapsingHeader'
+import { useCollapsingHeader } from '../../../components/ui/useCollapsingHeader'
+import Animated from 'react-native-reanimated'
 import { useTheme } from '../../../theme'
 import { useCheckoutSession } from '../hooks/useCheckoutSession'
 import { useSingleTapNavigation } from '../../../lib/useSingleTapNavigation'
@@ -112,6 +115,7 @@ function describeRazorpayRejection(err: unknown): string {
 
 export default function PaymentScreen({ navigation }: Props) {
   const theme = useTheme()
+  const collapse = useCollapsingHeader()
   const session = useCheckoutSession()
   const { guard } = useSingleTapNavigation()
   const [working, setWorking] = useState(false)
@@ -243,8 +247,12 @@ export default function PaymentScreen({ navigation }: Props) {
 
   return (
     <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
-      {screenHeader}
-      <ScrollView contentContainerStyle={{ padding: theme.spacing(2), gap: theme.spacing(1.5) }}>
+      <Animated.ScrollView
+        onScroll={collapse.onScroll}
+        showsVerticalScrollIndicator={false}
+        scrollEventThrottle={16}
+        contentContainerStyle={[{ padding: theme.spacing(2), gap: theme.spacing(1.5) }, { paddingTop: collapse.height + theme.spacing(1) }]}
+      >
       <Card>
         <Text style={[theme.typography.subheading, { color: theme.colors.text }]}>Deliver to</Text>
         <Text style={[theme.typography.body, { color: theme.colors.text, marginTop: 4 }]}>{address.fullName}</Text>
@@ -282,7 +290,8 @@ export default function PaymentScreen({ navigation }: Props) {
       ) : (
         <Button title={payLabel} onPress={payAction} loading={working} disabled={working} />
       )}
-      </ScrollView>
+      </Animated.ScrollView>
+      <CollapsingHeader collapse={collapse}>{screenHeader}</CollapsingHeader>
     </View>
   )
 }

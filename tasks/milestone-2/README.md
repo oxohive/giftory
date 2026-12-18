@@ -11,7 +11,7 @@ Baseline checked on `main` (`3a21917`) on 2026-12-18, so agents can tell "I brok
 | `cd apps/mercato && yarn lint` | 0 errors, 9 warnings |
 | `cd apps/dealer-portal && npm test` | 300/300 |
 | `cd packages/api-client && npm test` / `cd packages/ui && npm test` | 8/8 / 15/15 |
-| `cd apps/mobile && npm test` / `npm run typecheck` | 44/44 / 0 errors |
+| `cd apps/mobile && npm test` / `npm run typecheck` / `npx expo-doctor` | 81/81 / 0 errors / 20/20 (updated 2026-12-18 after the SDK 58 upgrade; was 44/44 on SDK 51) |
 | Integration (`yarn test:integration:ephemeral`) | **Never run on this code.** Docker works, `postgres` images and Playwright chromium are present |
 
 ## Workstreams
@@ -23,7 +23,7 @@ Baseline checked on `main` (`3a21917`) on 2026-12-18, so agents can tell "I brok
 | [WS-E](WS-E-invite-links.md) | Invite emails link to the dealer portal | B3 | M | 1 (after C) |
 | [WS-B](WS-B-email-config-ip.md) | Email env config in Terraform + client-IP trust | B2, B5 | L | 1 |
 | [WS-D](WS-D-ci-hygiene.md) | Lockfiles, more suites in CI, 401 message | D1, D2, D5 | L | 1 |
-| [WS-F](WS-F-mobile.md) | Mobile: commit the build fix, contrast audit, AGENTS.md | F3, F4 (+ the `styled-components` fix) | L | 1 |
+| [WS-F](WS-F-mobile.md) | Mobile: contrast audit, `apps/mobile/AGENTS.md` (the build fix and SDK 58 upgrade are already done) | F3, F4 | L | 1 |
 
 **Wave 2** (not briefed yet; needs wave 1 merged and your decisions): E5 spec gaps, D6 typecheck errors, D8 docs refresh, B4 migrations on deploy (decision G4), C1 GSTIN/PAN encryption (needs C2 key backup, a DB write), C4 invite tokens (decision G2), E1–E4 acceptance runs. **Not agent work, stays with you:** A1, B1, B6, C2, D3, D4, D7, F1, F2, E4 and every G decision.
 
@@ -82,7 +82,7 @@ Only link what the workstream needs. Tear down with `git worktree remove --force
 
 Same as Milestone 1: an integration branch `milestone-2` from `main`; for each finished workstream, review the diff, re-run its validation commands in the merged branch, merge, log in `PROGRESS.md`. **`buildspec.yml`, `infra/*` and anything under money/KYC paths get a human-eyes diff review before merging.** Nothing is pushed or merged to `main` without your explicit go-ahead.
 
-Before the first merge: the main checkout has an **uncommitted** `apps/mobile/package.json` change (the `styled-components` fix, made so the app could bundle for your phone). WS-F commits the same change properly. Run `git checkout apps/mobile/package.json` in the main checkout before merging WS-F so the merge is clean. The running Metro server keeps working because `node_modules` already contains the package.
+The mobile `styled-components` build fix described in earlier drafts is obsolete: the app was upgraded to Expo SDK 58 on 2026-12-18 and `react-native-animated-nav-tab-bar` (the only user of `styled-components`) was replaced by our own `FloatingTabBar`. See `apps/mobile/README.md` and `spec/mobile/IMPLEMENTATION-NOTES.md`.
 
 ## Handoff
 
