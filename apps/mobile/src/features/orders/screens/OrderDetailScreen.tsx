@@ -6,6 +6,7 @@
  * from TASK-07's confirmation flow. Does not call `listMyOrders()` — see
  * TASK-08's Non-goals.
  */
+import type { JSX } from 'react'
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'

@@ -1,3 +1,4 @@
+import type { JSX } from 'react'
 import React, { useState } from 'react'
 import { Image } from 'expo-image'
 import type { ImageStyle } from 'expo-image'

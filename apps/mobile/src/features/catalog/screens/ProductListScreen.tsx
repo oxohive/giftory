@@ -1,3 +1,4 @@
+import type { JSX } from 'react'
 import React, { useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
@@ -179,7 +180,7 @@ export default function ProductListScreen({ navigation, route }: Props): JSX.Ele
           }
           contentContainerStyle={styles.emptyContainer}
           refreshControl={
-            <RefreshControl refreshing={isFetching} onRefresh={() => refetch()} tintColor={theme.colors.primary} />
+            <RefreshControl refreshing={isFetching} onRefresh={() => { void refetch() }} tintColor={theme.colors.primary} />
           }
         />
         {filtersSheet}
@@ -198,7 +199,7 @@ export default function ProductListScreen({ navigation, route }: Props): JSX.Ele
         columnWrapperStyle={styles.row}
         ListHeaderComponent={header}
         refreshControl={
-          <RefreshControl refreshing={isFetching} onRefresh={() => refetch()} tintColor={theme.colors.primary} />
+          <RefreshControl refreshing={isFetching} onRefresh={() => { void refetch() }} tintColor={theme.colors.primary} />
         }
         renderItem={({ item }) => (
           <ProductCard

@@ -34,6 +34,7 @@
  * backend is solely responsible for keeping one guest from guessing another
  * guest's order.
  */
+import type { JSX } from 'react'
 import { useCallback } from 'react'
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'

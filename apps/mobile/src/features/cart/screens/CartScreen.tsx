@@ -1,3 +1,4 @@
+import type { JSX } from 'react'
 import { useCallback, useState } from 'react'
 import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native'
 import { useQueryClient } from '@tanstack/react-query'

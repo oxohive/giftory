@@ -6,7 +6,6 @@
     "orientation": "portrait",
     "scheme": "giftory",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": false,
     "assetBundlePatterns": [
       "**/*"
     ],
@@ -22,6 +21,11 @@
     },
     "web": {
       "bundler": "metro"
-    }
+    },
+    "plugins": [
+      "expo-font",
+      "expo-image",
+      "expo-secure-store"
+    ]
   }
 }

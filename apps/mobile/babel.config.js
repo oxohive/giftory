@@ -1,9 +1,8 @@
 module.exports = function (api) {
   api.cache(true)
   return {
+    // babel-preset-expo (SDK 58) adds the react-native-worklets Babel plugin
+    // automatically for react-native-reanimated 4, so no manual plugin entry.
     presets: ['babel-preset-expo'],
-    // react-native-reanimated (pulled in by @gorhom/bottom-sheet, TASK-14) requires
-    // its Babel plugin to be listed last.
-    plugins: ['react-native-reanimated/plugin'],
   }
 }

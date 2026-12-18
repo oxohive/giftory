@@ -4,6 +4,8 @@
     "strict": true,
     "jsx": "react-native",
     "skipLibCheck": true,
+    "ignoreDeprecations": "6.0",
+    "types": ["jest"],
     "baseUrl": "."
   },
   "include": [

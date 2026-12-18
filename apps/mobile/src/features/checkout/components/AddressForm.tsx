@@ -1,10 +1,11 @@
+import type { JSX } from 'react'
 import { useEffect, useRef } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Controller, useForm } from 'react-hook-form'
 import { StyleSheet, TextInput, View } from 'react-native'
 import { z } from 'zod'
 import { Button } from '../../../components/ui/Button'
-import { Input } from '../../../components/ui/Input'
+import { Input, type TextInputInstance } from '../../../components/ui/Input'
 import { useTheme } from '../../../theme'
 import { addressSchema } from '../../../lib/api/addresses'
 import type { Address } from '../../../lib/api/checkout'
@@ -101,13 +102,13 @@ export function AddressForm(props: AddressFormProps): JSX.Element {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const fullNameRef = useRef<TextInput>(null)
-  const phoneRef = useRef<TextInput>(null)
-  const line1Ref = useRef<TextInput>(null)
-  const line2Ref = useRef<TextInput>(null)
-  const cityRef = useRef<TextInput>(null)
-  const stateRef = useRef<TextInput>(null)
-  const postalCodeRef = useRef<TextInput>(null)
+  const fullNameRef = useRef<TextInputInstance>(null)
+  const phoneRef = useRef<TextInputInstance>(null)
+  const line1Ref = useRef<TextInputInstance>(null)
+  const line2Ref = useRef<TextInputInstance>(null)
+  const cityRef = useRef<TextInputInstance>(null)
+  const stateRef = useRef<TextInputInstance>(null)
+  const postalCodeRef = useRef<TextInputInstance>(null)
 
   const onValid = (values: FormValues): void => {
     // Preserve the original behavior exactly: an empty (zero-length, untrimmed)

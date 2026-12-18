@@ -10,6 +10,7 @@
  * the `gated` condition below — the list/create/edit/delete UI underneath it
  * is already the real thing.
  */
+import type { JSX } from 'react'
 import { useCallback, useEffect, useState } from 'react'
 import { Alert, FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'

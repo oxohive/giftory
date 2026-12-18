@@ -1,3 +1,4 @@
+import type { JSX } from 'react'
 import React from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useTheme } from '../../../theme'
@@ -15,11 +16,15 @@ export function ProductCardSkeleton(): JSX.Element {
     <View style={styles.wrapper}>
       <Card>
         <Skeleton width="100%" height={120} borderRadius={theme.radii.md} />
-        <Skeleton width="90%" height={18} style={{ marginTop: theme.spacing(1) }} />
-        <Skeleton width="60%" height={14} style={{ marginTop: theme.spacing(0.5) }} />
+        <View style={{ marginTop: theme.spacing(1), minHeight: theme.typography.subheading.lineHeight! * 2 }}>
+          <Skeleton width="90%" height={18} />
+          <Skeleton width="60%" height={14} style={{ marginTop: theme.spacing(0.5) }} />
+        </View>
         <View style={styles.footerRow}>
           <Skeleton width={64} height={16} />
-          <Skeleton width={70} height={20} borderRadius={theme.radii.sm} />
+          <View style={{ minHeight: 24, justifyContent: 'center' }}>
+            <Skeleton width={70} height={20} borderRadius={theme.radii.sm} />
+          </View>
         </View>
       </Card>
     </View>
@@ -33,8 +38,8 @@ const styles = StyleSheet.create({
   },
   footerRow: {
     marginTop: 8,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+    gap: 4,
   },
 })

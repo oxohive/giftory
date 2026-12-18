@@ -1,3 +1,4 @@
+import type { JSX } from 'react'
 import React, { useMemo, useState } from 'react'
 import { Dimensions, FlatList, ScrollView, StyleSheet, Switch, Text, View } from 'react-native'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'

@@ -1,3 +1,4 @@
+import type { JSX } from 'react'
 import React, { useEffect, useRef } from 'react'
 import { Animated, StyleProp, ViewStyle } from 'react-native'
 import { useTheme } from '../../theme'

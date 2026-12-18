@@ -144,8 +144,10 @@ const lightColors: ThemeColors = {
   disabledBackground: '#ECE3D8',
   disabledText: '#A89C8F',
   loadingSkeleton: '#ECE3D8',
-  navBarBackground: '#201218',
-  navBarInactive: 'rgba(255,255,255,0.55)',
+  // Deep maroon derived from `primary` (#B3122E): a dark pill like the reference
+  // design, but tied to the brand instead of near-black.
+  navBarBackground: '#4A0D1B',
+  navBarInactive: 'rgba(255,255,255,0.65)',
   navBarActiveDot: '#FFFFFF',
   overlay: 'rgba(23, 14, 16, 0.4)',
 }

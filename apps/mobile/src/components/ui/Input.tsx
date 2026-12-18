@@ -3,6 +3,9 @@ import { StyleSheet, Text, TextInput, View } from 'react-native'
 import type { TextInputProps } from 'react-native'
 import { useTheme } from '../../theme'
 
+/** Instance type of RN's TextInput (RN 0.88 types `TextInput` as a value, not an instance type). */
+export type TextInputInstance = React.ComponentRef<typeof TextInput>
+
 export interface InputProps {
   label: string
   value: string
@@ -30,7 +33,7 @@ export interface InputProps {
  * next — checklist section 6: "Define Next/Done keyboard actions and focus
  * movement."
  */
-export const Input = forwardRef<TextInput, InputProps>(function Input(props, ref) {
+export const Input = forwardRef<TextInputInstance, InputProps>(function Input(props, ref) {
   const {
     label,
     value,
