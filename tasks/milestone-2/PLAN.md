@@ -132,3 +132,4 @@ Phase 3 (3D customization) onward, per [docs/architecture.md § Stack by phase](
 ## Log
 
 - 2026-12-18 — Plan written. Dealer roles created and role ACLs synced on the dev DB (runbook §7); Q5 re-check matches the expected 8/8/3 features.
+- 2026-12-18 — Mobile work done outside the agent plan: Expo SDK 58 upgrade, draggable `FloatingTabBar`, equal-size product cards, calmer Home, hide-on-scroll headers on every screen, hidden scrollbars (PR #4 and the follow-up PR). The mobile briefs (WS-D, WS-F) and baselines were refreshed accordingly. Still to do from this track: round search button beside the tab bar, floating "where you are" pill, occasion strip / hero carousel / Gift Finder (see `spec/mobile/IMPLEMENTATION-NOTES.md`).

@@ -85,7 +85,10 @@ The one confirmation pattern for destructive actions app-wide — use this inste
 The shared data-fetch states. Pass `classifyApiError(error).message` (from `src/lib/api/errors.ts`) to `ErrorState`'s `message` prop instead of a raw error message where the screen doesn't already have a more specific message — this distinguishes a network failure from a server error from a validation failure, instead of one generic message everywhere.
 
 ### `ProductImage`
-Every product/occasion image in the app goes through this — disk caching, fade-in, and a themed fallback icon for both a missing `uri` AND a `uri` that fails to load at runtime.
+Every product/occasion image in the app goes through this — disk caching, fade-in, and a themed fallback for both a missing `uri` AND a `uri` that fails to load at runtime. The fallback is a warm accent-tinted tile with an accent gift glyph (so an image-less product still looks designed).
+
+### `CollapsingHeader` / `useCollapsingHeader`
+Hide-on-scroll header (Google Photos style): the `ScreenHeader` slides away completely while scrolling down, follows the finger 1:1, and returns when scrolling up. See "Tab bar, headers and home screen" in `apps/mobile/README.md` for the wiring pattern (`Animated.ScrollView`/`Animated.FlatList` + `paddingTop: collapse.height` + `<CollapsingHeader>` rendered after the scroll view).
 
 ### `OfflineBanner`
 Mounted once in `App.tsx`, above `NavigationContainer` — shows automatically when the device goes offline. No per-screen wiring needed.
@@ -99,6 +102,8 @@ Mounted once in `App.tsx`, above `NavigationContainer` — shows automatically w
 - `classifyApiError(err)` — network/server/validation error classification, in `src/lib/api/errors.ts` alongside `ApiError`.
 
 ## Navigation
+
+The bottom tab bar is `FloatingTabBar` (`src/navigation/FloatingTabBar.tsx`), a draggable floating pill built on Reanimated 4 + Gesture Handler; tab labels use the theme `label` typography and the bar sits above the real safe-area inset. Its geometry helpers (`focusAmount`, `tabRect`) are exported and unit-tested.
 
 `giftory://` deep links are mapped in `App.tsx`'s `linking` config to the real nested tab/stack route tree (`src/navigation/types.ts` is the source of truth for every route's param list). Update both together when adding a route.
 

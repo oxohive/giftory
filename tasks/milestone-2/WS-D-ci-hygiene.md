@@ -15,7 +15,7 @@ Today the root `.gitignore` excludes `package-lock.json`, so CI runs `npm instal
 
 Add, in `pre_build`, **before the Docker build**, steps that are cheap and need no browser:
 - `apps/storefront`: `npm ci --ignore-scripts` (needs its lockfile: generate it as in D1; the storefront is then in scope for D1 too), `npm run typecheck`, `npm run lint`. Baseline: both pass on a clean install.
-- `apps/mobile`: `npm ci --ignore-scripts`, `npm run typecheck`, `npm test`. **Wait for WS-F's `styled-components` fix to be merged first or include `styled-components` in your lockfile generation from the worktree's `package.json`** (WS-F owns the `package.json` edit; coordinate through the coordinator: if it is not merged when you start, generate the mobile lockfile **last** and say so in the handoff).
+- `apps/mobile`: `npm ci --ignore-scripts`, `npm run typecheck`, `npm test`. The app is on Expo SDK 58 now (the old `styled-components` workaround is gone); generate its lockfile from `apps/mobile/package.json` and keep `legacy-peer-deps=true` from `.npmrc`. Baseline: typecheck 0 errors, Jest 81/81.
 - **Not in this change:** the Playwright accessibility suite (`npm run test:a11y`, 160 checks): it needs a browser in CodeBuild. Put the exact steps and estimated added minutes for adding it later in the handoff.
 - Keep total added pre-build time in the handoff (estimate from local run times). Failing tests must still fail the build (no `|| true`).
 

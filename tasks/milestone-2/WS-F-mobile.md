@@ -1,16 +1,12 @@
-# WS-F — Mobile: commit the build fix, contrast audit, AGENTS.md
+# WS-F — Mobile: contrast audit and AGENTS.md
 
-Lane L (parallel). Worktree `../giftory-wt/ws-f`, branch `m2/ws-f`, symlink `apps/mobile/node_modules` only. Plan tasks F3, F4, plus the build fix. Read [README.md](README.md) first.
+Lane L (parallel). Worktree `../giftory-wt/ws-f`, branch `m2/ws-f`, symlink `apps/mobile/node_modules` only. Plan tasks F3, F4. (The earlier build fix is no longer needed, see below.) Read [README.md](README.md) first.
 
 **Do not stop, restart or touch the running Metro/ngrok processes.** The user is testing the app on a phone from the main checkout (`apps/mobile`). Work only in your worktree.
 
-## 1 — Commit the `styled-components` fix
+## 1 — Context: what already changed (2026-12-18, do not redo)
 
-Milestone 1 added `legacy-peer-deps=true` to `apps/mobile/.npmrc`, so npm stopped installing `styled-components`, a peer dependency of `react-native-animated-nav-tab-bar`. The app then **cannot bundle** ("Unable to resolve module styled-components/native"). The fix was made in the main checkout (uncommitted): `"styled-components": "^4.4.1"` added to `dependencies` in `apps/mobile/package.json`.
-
-- Make the same one-line change in your worktree's `package.json` (the symlinked `node_modules` already contains the package; **do not run `npm install`**, it would modify the shared tree). Keep the key order alphabetical like the file.
-- Do not touch `.npmrc` (removing `legacy-peer-deps` brings back the ERESOLVE failure it was added to avoid) and do not generate `package-lock.json`: WS-D owns mobile's lockfile.
-- Add a regression test: a Jest test that reads `package.json` and asserts every **peer dependency of every direct dependency that is not auto-installed under `legacy-peer-deps`** is declared — at minimum that `styled-components` is listed. A simple, honest version is fine: read `node_modules/react-native-animated-nav-tab-bar/package.json` `peerDependencies` and assert each peer is in the app's `dependencies`/`devDependencies`. Run it against the pre-fix `package.json` mentally or with a temporary revert to prove it would have failed; say how in the handoff.
+The app is now on **Expo SDK 58** (React 19.3, React Native 0.88, Reanimated 4). The old `styled-components` missing-peer problem (caused by `legacy-peer-deps` in `.npmrc`) is gone because its only user, `react-native-animated-nav-tab-bar`, was replaced by our own draggable `FloatingTabBar`. Also new: hide-on-scroll headers on every screen, equal-size product cards, a calmer Home, and light-mode tab bar colour `#4A0D1B`. Read `apps/mobile/README.md` and the 2026-12-18 section of `spec/mobile/IMPLEMENTATION-NOTES.md` first. Current baseline: Jest 81/81, `tsc` 0 errors, `expo-doctor` 20/20.
 
 ## 2 — F3: contrast audit
 
@@ -21,7 +17,7 @@ The mobile checklist (`docs/checklist.md`, untracked in the main checkout; its c
 
 ## 3 — F4: `apps/mobile/AGENTS.md`
 
-Write it in the style of the other apps' `AGENTS.md` (read `apps/dealer-portal/AGENTS.md` and `apps/storefront/AGENTS.md` first for tone and length): how to run it (the README's Setup/Run, including the cloudflared/ngrok note: ngrok works, the README's cloudflared instructions failed on 2026-12-18 because the generated hostnames did not resolve), the conventions already in `apps/mobile/docs/design-system.md` (tokens, shared components, `useSingleTapNavigation`, `confirmDestructive`), what is out of scope (guest-only, Razorpay only, no native build verified), and the rule "never put the Razorpay Key Secret in this app". Then change the single sentence in the root `CLAUDE.md` ("`apps/mobile` has no `AGENTS.md` yet…") to point to it, and **nothing else** in `CLAUDE.md`.
+Write it in the style of the other apps' `AGENTS.md` (read `apps/dealer-portal/AGENTS.md` and `apps/storefront/AGENTS.md` first for tone and length): how to run it (the README's Setup/Run, including the cloudflared/ngrok note: ngrok works and is now the documented route; cloudflared quick tunnels failed on 2026-12-18 because the generated hostnames did not resolve), the conventions already in `apps/mobile/docs/design-system.md` (tokens, shared components, `useSingleTapNavigation`, `confirmDestructive`), what is out of scope (guest-only, Razorpay only, no native build verified), and the rule "never put the Razorpay Key Secret in this app". Then change the single sentence in the root `CLAUDE.md` ("`apps/mobile` has no `AGENTS.md` yet…") to point to it, and **nothing else** in `CLAUDE.md`.
 
 ## Owns
 
