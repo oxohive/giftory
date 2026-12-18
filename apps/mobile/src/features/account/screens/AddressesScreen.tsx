@@ -32,6 +32,9 @@ import { EmptyState } from '../../../components/ui/EmptyState'
 import { ErrorState } from '../../../components/ui/ErrorState'
 import { LoadingState } from '../../../components/ui/LoadingState'
 import { ScreenHeader } from '../../../components/ui/ScreenHeader'
+import { CollapsingHeader } from '../../../components/ui/CollapsingHeader'
+import { useCollapsingHeader } from '../../../components/ui/useCollapsingHeader'
+import Animated from 'react-native-reanimated'
 import { KeyboardAwareScreen } from '../../../components/ui/KeyboardAwareScreen'
 import { confirmDestructive } from '../../../lib/confirm'
 import { AddressForm } from '../components/AddressForm'
@@ -42,6 +45,7 @@ type Props = NativeStackScreenProps<AccountStackParamList, 'Addresses'>
 
 export default function AddressesScreen({ navigation }: Props): JSX.Element {
   const theme = useTheme()
+  const collapse = useCollapsingHeader()
   const [isLoading, setIsLoading] = useState(true)
   const [isGated, setIsGated] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -163,11 +167,13 @@ export default function AddressesScreen({ navigation }: Props): JSX.Element {
     return (
       <KeyboardAwareScreen style={{ backgroundColor: theme.colors.background }}>
         <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
-          <ScreenHeader
-            title={formMode.kind === 'create' ? 'Add address' : 'Edit address'}
-            onBack={() => setFormMode(null)}
-          />
-          <ScrollView contentContainerStyle={{ padding: theme.spacing(2) }} keyboardShouldPersistTaps="handled">
+          <Animated.ScrollView
+            onScroll={collapse.onScroll}
+            showsVerticalScrollIndicator={false}
+            scrollEventThrottle={16}
+            contentContainerStyle={[{ padding: theme.spacing(2) }, { paddingTop: collapse.height + theme.spacing(1) }]}
+            keyboardShouldPersistTaps="handled"
+          >
             <AddressForm
               initialValue={initialValue}
               submitLabel={formMode.kind === 'create' ? 'Save address' : 'Save changes'}
@@ -177,7 +183,13 @@ export default function AddressesScreen({ navigation }: Props): JSX.Element {
                 formMode.kind === 'create' ? handleCreate(value) : handleUpdate(formMode.address.id, value)
               }
             />
-          </ScrollView>
+          </Animated.ScrollView>
+          <CollapsingHeader collapse={collapse}>
+            <ScreenHeader
+              title={formMode.kind === 'create' ? 'Add address' : 'Edit address'}
+              onBack={() => setFormMode(null)}
+            />
+          </CollapsingHeader>
         </View>
       </KeyboardAwareScreen>
     )
@@ -185,19 +197,24 @@ export default function AddressesScreen({ navigation }: Props): JSX.Element {
 
   return (
     <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
-      {screenHeader}
-
       {addresses.length === 0 ? (
-        <EmptyState
-          title="No saved addresses"
-          description="Add an address so you can reuse it at checkout."
-          action={<Button title="Add address" onPress={() => setFormMode({ kind: 'create' })} />}
-        />
+        <>
+          {screenHeader}
+          <EmptyState
+            title="No saved addresses"
+            description="Add an address so you can reuse it at checkout."
+            action={<Button title="Add address" onPress={() => setFormMode({ kind: 'create' })} />}
+          />
+        </>
       ) : (
-        <FlatList
+        <>
+        <Animated.FlatList
           data={addresses}
           keyExtractor={(item) => item.id}
-          contentContainerStyle={{ padding: theme.spacing(2) }}
+          onScroll={collapse.onScroll}
+          showsVerticalScrollIndicator={false}
+          scrollEventThrottle={16}
+          contentContainerStyle={[{ padding: theme.spacing(2) }, { paddingTop: collapse.height + theme.spacing(1) }]}
           ListFooterComponent={
             <Button title="Add address" onPress={() => setFormMode({ kind: 'create' })} />
           }
@@ -237,6 +254,8 @@ export default function AddressesScreen({ navigation }: Props): JSX.Element {
             </Card>
           )}
         />
+        <CollapsingHeader collapse={collapse}>{screenHeader}</CollapsingHeader>
+        </>
       )}
     </View>
   )

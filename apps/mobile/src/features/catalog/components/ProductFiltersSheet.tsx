@@ -67,7 +67,7 @@ export const ProductFiltersSheet = forwardRef<BottomSheetModal, ProductFiltersSh
         handleIndicatorStyle={{ backgroundColor: theme.colors.border }}
         accessibilityLabel="Product filters"
       >
-        <BottomSheetScrollView contentContainerStyle={{ padding: theme.spacing(2) }}>
+        <BottomSheetScrollView contentContainerStyle={{ padding: theme.spacing(2) }} showsVerticalScrollIndicator={false}>
           <Text style={[theme.typography.subheading, { color: theme.colors.text }]}>Filters</Text>
 
           <View style={styles.priceRow}>

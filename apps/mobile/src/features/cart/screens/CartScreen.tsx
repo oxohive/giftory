@@ -12,6 +12,9 @@ import { ErrorState } from '../../../components/ui/ErrorState'
 import { PriceText } from '../../../components/ui/PriceText'
 import { Skeleton } from '../../../components/ui/Skeleton'
 import { ScreenHeader } from '../../../components/ui/ScreenHeader'
+import { CollapsingHeader } from '../../../components/ui/CollapsingHeader'
+import { useCollapsingHeader } from '../../../components/ui/useCollapsingHeader'
+import Animated from 'react-native-reanimated'
 import { useTheme } from '../../../theme'
 import { confirmDestructive } from '../../../lib/confirm'
 import { useSingleTapNavigation } from '../../../lib/useSingleTapNavigation'
@@ -48,6 +51,7 @@ type Props = CompositeScreenProps<
  */
 export default function CartScreen({ navigation }: Props): JSX.Element {
   const theme = useTheme()
+  const collapse = useCollapsingHeader()
   const queryClient = useQueryClient()
   const { guard } = useSingleTapNavigation()
   const { cart, isLoading, error, setQuantity, updateGift, removeLine, clear } = useCart()
@@ -158,19 +162,27 @@ export default function CartScreen({ navigation }: Props): JSX.Element {
 
   return (
     <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
-      {screenHeader}
-      {error ? (
-        <View style={styles.errorBanner}>
-          <ErrorState message={cartErrorMessage(error)} />
-        </View>
-      ) : null}
-
-      <FlatList
+      <Animated.FlatList
         data={lines}
         keyExtractor={(line) => line.id}
-        contentContainerStyle={styles.list}
+        onScroll={collapse.onScroll}
+        showsVerticalScrollIndicator={false}
+        scrollEventThrottle={16}
+        contentContainerStyle={[styles.list, { paddingTop: collapse.height + theme.spacing(1) }]}
+        ListHeaderComponent={
+          error ? (
+            <View style={styles.errorBanner}>
+              <ErrorState message={cartErrorMessage(error)} />
+            </View>
+          ) : undefined
+        }
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.colors.primary} />
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={theme.colors.primary}
+            progressViewOffset={collapse.height}
+          />
         }
         renderItem={({ item }) => (
           <CartLineRow
@@ -183,6 +195,7 @@ export default function CartScreen({ navigation }: Props): JSX.Element {
           />
         )}
       />
+      <CollapsingHeader collapse={collapse}>{screenHeader}</CollapsingHeader>
 
       <View style={[styles.footer, { borderTopColor: theme.colors.border }]}>
         <View style={styles.totalsRow}>

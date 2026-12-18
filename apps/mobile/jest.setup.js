@@ -27,10 +27,11 @@ jest.mock('react-native-reanimated', () => {
   const RN = require('react-native');
   return {
     __esModule: true,
-    default: { View: RN.View, Text: RN.Text, ScrollView: RN.ScrollView, createAnimatedComponent: (C) => C },
+    default: { View: RN.View, Text: RN.Text, ScrollView: RN.ScrollView, FlatList: RN.FlatList, createAnimatedComponent: (C) => C },
     useSharedValue: (initial) => React.useRef({ value: initial }).current,
     useAnimatedStyle: (fn) => fn(),
     useReducedMotion: () => false,
+    useAnimatedScrollHandler: () => () => {},
     withSpring: (to) => to,
     withTiming: (to) => to,
   };

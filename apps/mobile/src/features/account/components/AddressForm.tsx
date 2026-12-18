@@ -122,6 +122,7 @@ function StatePicker(props: {
               Choose a state
             </Text>
             <FlatList
+              showsVerticalScrollIndicator={false}
               data={INDIAN_STATES}
               keyExtractor={(item) => item}
               style={{ maxHeight: 360 }}
