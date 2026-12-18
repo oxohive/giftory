@@ -102,3 +102,28 @@ resource "aws_lb_listener_rule" "mercato" {
 
   tags = local.common_tags
 }
+
+# Keeps the ECS target group attached to the ALB while the service sleeps.
+# When idle, the watchdog points the rule above at the wakeup Lambda; without a
+# second reference the ECS target group then has no load balancer, and ECS
+# rolls back every deployment made while asleep ("target group ... does not
+# have an associated load balancer"), silently leaving the old image running.
+# The host name is in the reserved .invalid domain, so this rule never matches a
+# request: it adds no traffic and doesn't affect the watchdog's idle check.
+resource "aws_lb_listener_rule" "ecs_tg_anchor" {
+  listener_arn = aws_lb_listener.https.arn
+  priority     = 999
+
+  action {
+    type             = "forward"
+    target_group_arn = aws_lb_target_group.mercato.arn
+  }
+
+  condition {
+    host_header {
+      values = ["ecs-tg-anchor.invalid"]
+    }
+  }
+
+  tags = local.common_tags
+}

@@ -66,6 +66,13 @@ resource "aws_codebuild_webhook" "mercato" {
       type    = "FILE_PATH"
       pattern = "^apps/"
     }
+    # CI's own release commit (apps/mercato/package.json bump, see
+    # infra/ci/release.sh) must not start another release.
+    filter {
+      type                    = "COMMIT_MESSAGE"
+      pattern                 = "\\[skip ci\\]"
+      exclude_matched_pattern = true
+    }
   }
 
   depends_on = [aws_codebuild_source_credential.github]
