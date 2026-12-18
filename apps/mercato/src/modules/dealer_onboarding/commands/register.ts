@@ -8,6 +8,7 @@ import { resolveTranslations } from '@open-mercato/shared/lib/i18n/server'
 import { DealerProfile } from '../data/entities'
 import { dealerRegisterSchema } from '../data/validators'
 import { DEALER_REGISTER_COMMAND, DEALER_OWNER_ROLE } from '../lib/constants'
+import { seedStorageCredentialsForDealerOrg } from '../lib/seedStorageCredentials'
 import { executeOmCommand } from './shared'
 
 const systemScopeSchema = z.object({
@@ -88,6 +89,14 @@ const registerDealerCommand: CommandHandler<Record<string, unknown>, { profile: 
       { tenantId, name: parsed.businessName, isActive: false },
       { ...ctx, auth: { ...ctx.auth, tenantId, isSuperAdmin: true, sub: 'system' } as typeof ctx.auth, systemActor: true },
     )
+
+    // Give the new dealer org the marketplace org's S3 storage settings so KYC uploads work
+    // (credentials are resolved per organization; see lib/seedStorageCredentials.ts).
+    await seedStorageCredentialsForDealerOrg(ctx.container, {
+      tenantId,
+      sourceOrganizationId: ctx.selectedOrganizationId ?? ctx.auth?.orgId ?? null,
+      dealerOrganizationId: organizationId,
+    })
 
     // Create the dealer profile linked to the new org.
     const profile = await de.createOrmEntity({
