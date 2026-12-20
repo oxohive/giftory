@@ -2,6 +2,7 @@ import { createLogger } from '@open-mercato/shared/lib/logger'
 import { createRequestContainer } from '@open-mercato/shared/lib/di/container'
 import type { CommandBus, CommandRuntimeContext } from '@open-mercato/shared/lib/commands'
 import { COMMISSION_SNAPSHOT_CREATE_COMMAND } from '../lib/constants'
+import { decimalMajorToMinor } from '../lib/majorToMinor'
 
 const logger = createLogger('commissions').child({ component: 'snapshot-on-assignment' })
 
@@ -24,7 +25,8 @@ type ResolverContext = { resolve: <T>(name: string) => T }
 
 /**
  * Triggered when a dealer order assignment is created. Fetches the order
- * subtotal (INR paise) via raw SQL and creates a commission snapshot via the
+ * subtotal via raw SQL (decimal major units in core's `sales_orders`),
+ * converts it to integer paise, and creates a commission snapshot via the
  * COMMISSION_SNAPSHOT_CREATE_COMMAND. This keeps the commission module
  * decoupled — no cross-module ORM relations.
  */
@@ -34,7 +36,7 @@ export default async function onDealerOrderAssigned(
 ): Promise<void> {
   try {
     const container = await createRequestContainer()
-    const em = container.resolve<{ getConnection: () => { execute: (sql: string, params: unknown[]) => Promise<Array<{ subtotal_net_amount: string }>> } }>('em')
+    const em = container.resolve<{ getConnection: () => { execute: (sql: string, params: unknown[]) => Promise<Array<{ subtotal_net_amount: string | null }>> } }>('em')
 
     // `sales_orders` is the real table — see `dealer_orders/lib/orderDetails.ts`'s
     // identical raw-SQL precedent against the sales module's own tables (this
@@ -67,8 +69,17 @@ export default async function onDealerOrderAssigned(
       return
     }
 
+    // `sales_orders.subtotal_net_amount` is an Open Mercato core column in
+    // DECIMAL MAJOR units (e.g. the string '902.2500' = 902.25), while the
+    // snapshot command's `subtotalAmount` is integer MINOR units (paise).
+    // Convert exactly at this boundary — a bare `parseInt` here read 902.25
+    // as 902 paise (100x too small, fraction truncated).
     const row = rows[0]
-    const subtotalAmount = parseInt(String(row.subtotal_net_amount ?? '0'), 10)
+    const subtotalAmount = decimalMajorToMinor(row.subtotal_net_amount)
+    if (subtotalAmount === null) {
+      logger.warn('commission snapshot skipped — order subtotal is not a valid amount', { orderId: payload.orderId })
+      return
+    }
 
     const commandBus = container.resolve<CommandBus>('commandBus')
     const ctx: CommandRuntimeContext = {

@@ -44,7 +44,7 @@ An order may contain multiple line items; each line item can be assigned to a di
 6. An admin can cancel an assignment with a reason.
 7. The order detail in the admin panel shows current assignment status and history.
 8. Assignment endpoints require an `Idempotency-Key` header.
-9. An assignment can only be created for an order with payment status `paid`.
+9. An assignment can only be created for a paid order: `sales_orders.payment_status` is `captured` (a completed storefront payment) or `paid`.
 
 ## API Contract
 
