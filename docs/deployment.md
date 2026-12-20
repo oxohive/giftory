@@ -72,12 +72,24 @@ but it keeps the ECS target group attached to the ALB. Without it, ECS rejects
 every deployment made while the backend is asleep. That's how dev ran the 21 Oct
 image until 19 Dec 2026, even though builds reported success.
 
+## Tofu state
+
+The state is in S3: `s3://giftory-tfstate-767398004313/dev/terraform.tfstate`.
+The bucket is private, versioned and encrypted, and a lock file stops two
+applies from running at once. Earlier versions of the state can be restored
+from the bucket's version history.
+
+- **OpenTofu version:** use 1.10 or newer (`required_version` in `infra/main.tf`), because S3 locking needs it.
+- **Credentials:** the backend reads them from `AWS_PROFILE`, so run commands as `AWS_PROFILE=admin-sso tofu plan …`.
+- **Partial state:** the original local state was lost. On 2026-12-20 the state was rebuilt by importing only the 17 resources the change below depends on. ECS, the Lambdas, EventBridge, the other SSM parameters, S3 storage and Vercel are not in it yet. Until they're imported, **run targeted plans only**: an untargeted plan would try to create them.
+
 ## One-time setup (before merging the pipeline change)
 
 The pipeline needs these infra resources first. Apply only them:
 
 ```bash
 cd infra
+export AWS_PROFILE=admin-sso
 tofu plan  -target=aws_lb_listener_rule.ecs_tg_anchor \
            -target=aws_ssm_parameter.github_release_token \
            -target=aws_iam_role_policy.codebuild \

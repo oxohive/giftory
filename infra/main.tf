@@ -1,5 +1,6 @@
 terraform {
-  required_version = ">= 1.6"
+  # 1.10+ for S3-native state locking (use_lockfile below).
+  required_version = ">= 1.10"
   required_providers {
     aws = {
       source  = "hashicorp/aws"
@@ -19,13 +20,20 @@ terraform {
     }
   }
 
-  # Uncomment to use S3 remote state (recommended once team grows):
-  # backend "s3" {
-  #   bucket  = "giftory-tfstate"
-  #   key     = "dev/terraform.tfstate"
-  #   region  = "ap-south-1"
-  #   encrypt = true
-  # }
+  # Shared remote state. The bucket is private, versioned and encrypted, and was
+  # created by hand (Tofu can't create the bucket that holds its own state).
+  # use_lockfile = S3-native lock: a second apply waits instead of corrupting
+  # the state. Credentials come from AWS_PROFILE (e.g. AWS_PROFILE=admin-sso
+  # tofu plan); a backend block can't read var.aws_profile.
+  # State was rebuilt by import on 2026-12-20 and covers only part of infra/;
+  # see docs/deployment.md before running an untargeted plan.
+  backend "s3" {
+    bucket       = "giftory-tfstate-767398004313"
+    key          = "dev/terraform.tfstate"
+    region       = "ap-south-1"
+    encrypt      = true
+    use_lockfile = true
+  }
 }
 
 provider "aws" {
