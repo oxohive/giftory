@@ -18,3 +18,13 @@ tenant_encryption_key = "change-me"
 razorpay_key_id         = "rzp_test_TmHUYAsZt3PspD"
 razorpay_key_secret     = "w2v7oitp1H5YojOuY19fijMV"
 razorpay_webhook_secret = "razorpay-dev-webhook-secret"
+
+# ─── Outbound email (optional; see docs/email-setup.md) ──────────────────────
+# Email turns on only when email_from AND the chosen provider's credential are both set.
+# Keep the real token in your private, git-ignored terraform.tfvars only.
+# email_provider            = "zeptomail"   # or "resend"
+# email_from                = "Giftory <no-reply@mail.example.com>"
+# zeptomail_send_mail_token = "..."          # ZeptoMail -> Mail Agent -> Setup -> API -> Send Mail Token
+# zeptomail_api_url         = "https://cpaas.zoho.in/v1.1/email"   # dashboard "API Setup -> Host" + /v1.1/email (India). Default if unset: https://api.zeptomail.com/v1.1/email
+# resend_api_key            = "re_..."       # only if email_provider = "resend"
+# dealer_portal_base_url    = "https://giftory-blue.vercel.app"

@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
-import { ProductCard } from '../ProductCard'
+import { ProductCard, TITLE_LINE_HEIGHT } from '../ProductCard'
 import type { Product } from '../../../../lib/api/catalog'
 
 function product(over: Partial<Product>): Product {
@@ -30,7 +30,7 @@ describe('ProductCard fixed-size slots', () => {
   const baseline = slots(product({}))
 
   it('reserves two text lines and a badge slot', () => {
-    expect(baseline.textMin).toBe(48)
+    expect(baseline.textMin).toBe(TITLE_LINE_HEIGHT * 2)
     expect(baseline.badgeMin).toBe(24)
   })
 

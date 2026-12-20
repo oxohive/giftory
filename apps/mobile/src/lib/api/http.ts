@@ -132,6 +132,17 @@ export async function apiRequest<T>(
     }
   }
 
+  // The backend scales to zero when idle. While it is asleep the load balancer answers every
+  // request with an HTML "Giftory - Waking up" page, and it does so with HTTP 200 (or a 502/503/504).
+  // This API only ever returns JSON, so HTML means "the server is starting up": report it as such,
+  // so the retry rules (retryPolicy.ts) keep trying and the screen shows the friendly waking state,
+  // instead of failing with "Response failed schema validation".
+  const contentType = response.headers.get('content-type') ?? ''
+  const isWakeStatus = response.ok || response.status === 502 || response.status === 503 || response.status === 504
+  if (isWakeStatus && contentType.includes('text/html')) {
+    throw new ApiError('The server is waking up', { code: 'server_waking', status: 503 })
+  }
+
   if (!response.ok) {
     throw normalizeErrorResponse(payload, response.status)
   }

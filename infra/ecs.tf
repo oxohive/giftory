@@ -26,6 +26,45 @@ resource "aws_cloudwatch_log_group" "mercato" {
   tags              = local.common_tags
 }
 
+locals {
+  # Email is switched on only when a from-address AND the chosen provider's credential are supplied.
+  # Without them the backend simply sends no mail (and logs a warning) instead of failing.
+  # `nonsensitive` on the "is it set?" booleans only (never on the secrets themselves): without it
+  # Terraform would mark the whole task definition sensitive and hide its diff from `tofu plan`.
+  email_credential_present = (
+    (var.email_provider == "zeptomail" && nonsensitive(var.zeptomail_send_mail_token != "")) ||
+    (var.email_provider == "resend" && nonsensitive(var.resend_api_key != "")) ||
+    var.email_provider == "ses" # SES authenticates with the task's IAM role, not a key
+  )
+  email_enabled = var.email_from != "" && local.email_credential_present
+
+  email_secrets = local.email_enabled ? concat(
+    var.email_provider == "zeptomail" ? [
+      { name = "ZEPTOMAIL_SEND_MAIL_TOKEN", valueFrom = aws_ssm_parameter.zeptomail_send_mail_token[0].arn },
+    ] : [],
+    var.email_provider == "resend" ? [
+      { name = "RESEND_API_KEY", valueFrom = aws_ssm_parameter.resend_api_key[0].arn },
+    ] : [],
+  ) : []
+
+  email_environment = local.email_enabled ? concat(
+    [
+      { name = "SYSTEM_EMAIL_PROVIDER", value = var.email_provider },
+      { name = "EMAIL_FROM", value = var.email_from },
+      { name = "NOTIFICATIONS_EMAIL_FROM", value = var.email_from },
+    ],
+    var.email_provider == "zeptomail" ? [
+      { name = "ZEPTOMAIL_API_URL", value = var.zeptomail_api_url },
+    ] : [],
+  ) : []
+
+  # Public URLs the backend puts in emails. The backend requires both in production.
+  public_url_environment = [
+    { name = "APP_URL", value = "https://${var.api_subdomain}.${var.domain_name}" },
+    { name = "DEALER_PORTAL_BASE_URL", value = var.dealer_portal_base_url },
+  ]
+}
+
 resource "aws_ecs_task_definition" "mercato" {
   family                   = "${var.app_name}-mercato"
   requires_compatibilities = ["FARGATE"]
@@ -45,29 +84,29 @@ resource "aws_ecs_task_definition" "mercato" {
       protocol      = "tcp"
     }]
 
-    secrets = [
-      { name = "DATABASE_URL",                        valueFrom = aws_ssm_parameter.database_url.arn },
-      { name = "JWT_SECRET",                          valueFrom = aws_ssm_parameter.jwt_secret.arn },
-      { name = "AUTH_SECRET",                         valueFrom = aws_ssm_parameter.auth_secret.arn },
+    secrets = concat([
+      { name = "DATABASE_URL", valueFrom = aws_ssm_parameter.database_url.arn },
+      { name = "JWT_SECRET", valueFrom = aws_ssm_parameter.jwt_secret.arn },
+      { name = "AUTH_SECRET", valueFrom = aws_ssm_parameter.auth_secret.arn },
       { name = "TENANT_DATA_ENCRYPTION_FALLBACK_KEY", valueFrom = aws_ssm_parameter.tenant_encryption_key.arn },
-      { name = "RAZORPAY_KEY_ID",                     valueFrom = aws_ssm_parameter.razorpay_key_id.arn },
-      { name = "RAZORPAY_KEY_SECRET",                 valueFrom = aws_ssm_parameter.razorpay_key_secret.arn },
-      { name = "RAZORPAY_WEBHOOK_SECRET",             valueFrom = aws_ssm_parameter.razorpay_webhook_secret.arn },
-      { name = "OM_INTEGRATION_STORAGE_S3_ACCESS_KEY_ID",     valueFrom = aws_ssm_parameter.storage_s3_access_key_id.arn },
+      { name = "RAZORPAY_KEY_ID", valueFrom = aws_ssm_parameter.razorpay_key_id.arn },
+      { name = "RAZORPAY_KEY_SECRET", valueFrom = aws_ssm_parameter.razorpay_key_secret.arn },
+      { name = "RAZORPAY_WEBHOOK_SECRET", valueFrom = aws_ssm_parameter.razorpay_webhook_secret.arn },
+      { name = "OM_INTEGRATION_STORAGE_S3_ACCESS_KEY_ID", valueFrom = aws_ssm_parameter.storage_s3_access_key_id.arn },
       { name = "OM_INTEGRATION_STORAGE_S3_SECRET_ACCESS_KEY", valueFrom = aws_ssm_parameter.storage_s3_secret_access_key.arn },
-    ]
+    ], local.email_secrets)
 
-    environment = [
-      { name = "NODE_ENV",     value = "production" },
-      { name = "PORT",         value = "3000" },
+    environment = concat([
+      { name = "NODE_ENV", value = "production" },
+      { name = "PORT", value = "3000" },
       # Cap V8 old-generation heap per process. Forces GC before memory fills the
       # container. Two Node processes share the 2048 MB container; 800 MB each
       # leaves ~450 MB for OS, new-gen heap, native addons, and headroom.
       { name = "NODE_OPTIONS", value = "--max-old-space-size=800" },
-      { name = "OM_ENABLE_STORAGE_S3",            value = "true" },
+      { name = "OM_ENABLE_STORAGE_S3", value = "true" },
       { name = "OM_INTEGRATION_STORAGE_S3_BUCKET", value = local.storage_bucket_name },
       { name = "OM_INTEGRATION_STORAGE_S3_REGION", value = var.region },
-    ]
+    ], local.public_url_environment, local.email_environment)
 
     logConfiguration = {
       logDriver = "awslogs"

@@ -50,3 +50,23 @@ resource "aws_ssm_parameter" "razorpay_webhook_secret" {
   value = var.razorpay_webhook_secret
   tags  = local.common_tags
 }
+
+# Created only when a key/token is supplied, so a deploy without email configured still works (AWS
+# rejects an empty SecureString value).
+resource "aws_ssm_parameter" "resend_api_key" {
+  count = var.resend_api_key != "" ? 1 : 0
+
+  name  = "${local.ssm_prefix}/RESEND_API_KEY"
+  type  = "SecureString"
+  value = var.resend_api_key
+  tags  = local.common_tags
+}
+
+resource "aws_ssm_parameter" "zeptomail_send_mail_token" {
+  count = var.zeptomail_send_mail_token != "" ? 1 : 0
+
+  name  = "${local.ssm_prefix}/ZEPTOMAIL_SEND_MAIL_TOKEN"
+  type  = "SecureString"
+  value = var.zeptomail_send_mail_token
+  tags  = local.common_tags
+}

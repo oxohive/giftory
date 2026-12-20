@@ -153,3 +153,50 @@ variable "porkbun_secret_key" {
   type        = string
   sensitive   = true
 }
+
+# ─── Outbound email + links (all optional: unset = no email, nothing breaks) ──
+# Used for customer sign-up verification, password reset / magic links, dealer invites and
+# approval/assignment emails. See docs/email-setup.md for the full setup (domain, DNS, key).
+
+variable "email_provider" {
+  description = "Outbound email provider the backend uses (SYSTEM_EMAIL_PROVIDER): zeptomail, resend or ses"
+  type        = string
+  default     = "zeptomail"
+
+  validation {
+    condition     = contains(["zeptomail", "resend", "ses"], var.email_provider)
+    error_message = "email_provider must be \"zeptomail\", \"resend\" or \"ses\"."
+  }
+}
+
+variable "zeptomail_send_mail_token" {
+  description = "ZeptoMail \"Send Mail Token\" (Mail Agent -> Setup -> API). Used when email_provider = zeptomail. Stored as an SSM SecureString."
+  type        = string
+  sensitive   = true
+  default     = ""
+}
+
+variable "zeptomail_api_url" {
+  description = "ZeptoMail email-sending API URL. Default is the one in ZeptoMail's documentation; override only if your ZeptoMail dashboard (Mail Agent -> SMTP/API) shows a different URL for your account's data centre."
+  type        = string
+  default     = "https://api.zeptomail.com/v1.1/email"
+}
+
+variable "resend_api_key" {
+  description = "Resend API key (sending access only). Used when email_provider = resend. Stored as an SSM SecureString."
+  type        = string
+  sensitive   = true
+  default     = ""
+}
+
+variable "email_from" {
+  description = "From address shown on every email, e.g. \"Giftory <no-reply@mail.example.com>\". The domain must be verified with the provider. Required for email to be enabled."
+  type        = string
+  default     = ""
+}
+
+variable "dealer_portal_base_url" {
+  description = "Public URL of the dealer portal, used for links in dealer emails (DEALER_PORTAL_BASE_URL). Required in production by the backend."
+  type        = string
+  default     = "https://giftory-blue.vercel.app"
+}

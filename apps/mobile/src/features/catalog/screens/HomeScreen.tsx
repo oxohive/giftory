@@ -1,6 +1,6 @@
 import type { JSX } from 'react'
-import React from 'react'
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import React, { useCallback, useState } from 'react'
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import type { CatalogStackParamList } from '../../../navigation/types'
@@ -68,6 +68,15 @@ export default function HomeScreen({ navigation }: Props): JSX.Element {
   } = useProducts(COLLECTION_QUERY)
   const { cart } = useCart()
   const header = useCollapsingHeader()
+  const [refreshing, setRefreshing] = useState(false)
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true)
+    try {
+      await Promise.allSettled([refetch(), refetchHero(), refetchCollection()])
+    } finally {
+      setRefreshing(false)
+    }
+  }, [refetch, refetchHero, refetchCollection])
 
   const goToOccasion = guard((occasion: Occasion) => {
     navigation.navigate('ProductList', { occasion: occasion.code })
@@ -153,6 +162,14 @@ export default function HomeScreen({ navigation }: Props): JSX.Element {
         showsVerticalScrollIndicator={false}
         scrollEventThrottle={16}
         contentContainerStyle={[styles.scroll, { paddingTop: header.height }]}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={theme.colors.primary}
+            progressViewOffset={header.height}
+          />
+        }
       >
       <View style={{ paddingHorizontal: 16, marginTop: theme.spacing(1) }}>
         <Text style={[theme.typography.label, styles.overline, { color: theme.colors.textMuted }]}>{greeting()}</Text>
@@ -211,38 +228,46 @@ export default function HomeScreen({ navigation }: Props): JSX.Element {
         </View>
       ) : heroProduct ? (
         <View style={{ marginTop: theme.spacing(4) }}>
-          <Card style={[{ padding: theme.spacing(1.5) }, flatCard]}>
-            <Text style={[theme.typography.label, styles.overline, { color: theme.colors.accent }]}>
-              CURATOR'S PICK
-            </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`View ${heroProduct.title}`}
+            onPress={() => goToProduct(heroProduct.handle)}
+          >
+          <Card style={[{ padding: 0, overflow: 'hidden' }, flatCard]}>
             <ProductImage
               uri={heroProduct.imageUrl}
-              aspectRatio={1.2}
-              style={{ borderRadius: theme.radii.lg, marginTop: theme.spacing(1.5) }}
+              aspectRatio={1.25}
+              style={{ borderRadius: 0 }}
               accessibilityLabel={heroProduct.title}
             />
-            <View style={styles.heroFooter}>
-              <View style={{ flex: 1 }}>
-                <Text style={[theme.typography.subheading, { color: theme.colors.text }]} numberOfLines={2}>
-                  {heroProduct.title}
-                </Text>
-                <View style={{ marginTop: theme.spacing(0.5) }}>
-                  <PriceText
-                    amountMajor={heroProduct.pricing.unitPriceGross}
-                    currencyCode={heroProduct.pricing.currencyCode}
-                    style={theme.typography.subheading}
-                  />
+            <View style={{ padding: theme.spacing(2) }}>
+              <Text style={[theme.typography.label, styles.overline, { color: theme.colors.selectedText }]}>
+                CURATOR'S PICK
+              </Text>
+              <View style={[styles.heroFooter, { marginTop: theme.spacing(1) }]}>
+                <View style={{ flex: 1 }}>
+                  <Text style={[theme.typography.subheading, { color: theme.colors.text }]} numberOfLines={2}>
+                    {heroProduct.title}
+                  </Text>
+                  <View style={{ marginTop: theme.spacing(0.5) }}>
+                    <PriceText
+                      amountMajor={heroProduct.pricing.unitPriceGross}
+                      currencyCode={heroProduct.pricing.currencyCode}
+                      style={theme.typography.subheading}
+                    />
+                  </View>
                 </View>
+                <IconButton
+                  icon="arrow-forward"
+                  size="sm"
+                  variant="primary"
+                  accessibilityLabel={`View ${heroProduct.title}`}
+                  onPress={() => goToProduct(heroProduct.handle)}
+                />
               </View>
-              <IconButton
-                icon="arrow-forward"
-                size="sm"
-                variant="primary"
-                accessibilityLabel={`View ${heroProduct.title}`}
-                onPress={() => goToProduct(heroProduct.handle)}
-              />
             </View>
           </Card>
+          </Pressable>
         </View>
       ) : null}
 
@@ -353,12 +378,12 @@ const styles = StyleSheet.create({
   },
   sectionHeaderRow: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     justifyContent: 'space-between',
   },
   collectionCard: {
-    width: 168,
-    marginRight: 12,
+    width: 228,
+    marginRight: 14,
     marginBottom: 0,
   },
 })

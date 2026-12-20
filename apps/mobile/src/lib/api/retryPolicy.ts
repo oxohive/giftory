@@ -1,13 +1,16 @@
 import { ApiError } from './errors'
 
-/** Attempts after the first one. 6 retries with the delays below is about 31 s, enough for a cold start. */
-const MAX_TRANSIENT_RETRIES = 6
+/**
+ * Attempts after the first one. 10 retries with the delays below is about 63 s: a cold start (ECS
+ * scaling up from zero) takes up to about a minute, so the customer sees the skeleton, not an error.
+ */
+const MAX_TRANSIENT_RETRIES = 10
 const MAX_SERVER_RETRIES = 1
 
 /**
  * Should React Query retry a failed query?
  *
- * - Network failures and "server is starting" (502/503/504): keep trying for ~30 s. The backend
+ * - Network failures and "server is starting" (502/503/504, or the wake-up page): keep trying for ~60 s. The backend
  *   scales to zero when idle, and the first request after a pause fails until it is up. While
  *   we retry the screen stays on its skeleton (React Query keeps the query "loading"), so the
  *   customer sees progress instead of an error.

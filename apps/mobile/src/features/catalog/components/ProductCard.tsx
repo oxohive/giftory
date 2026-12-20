@@ -8,6 +8,11 @@ import { Badge } from '../../../components/ui/Badge'
 import { ProductImage } from '../../../components/ui/ProductImage'
 import type { Product } from '../../../lib/api/catalog'
 
+/** Card title line height (px); the text slot always reserves exactly two of these. */
+export const TITLE_LINE_HEIGHT = 21
+/** Product photos are square (width : height = 1 : 1) and as wide as the card. */
+export const IMAGE_ASPECT_RATIO = 1
+
 export interface ProductCardProps {
   product: Product
   onPress: () => void
@@ -27,8 +32,15 @@ export function ProductCard(props: ProductCardProps): JSX.Element {
       accessibilityLabel={product.title}
       style={[styles.wrapper, style]}
     >
-      <Card style={{ shadowOpacity: 0, elevation: 0 }}>
-        <ProductImage uri={product.imageUrl} style={styles.imageWrap} accessibilityLabel={product.title} />
+      {/* Photo-first: the image runs edge to edge across the top of the card (the card clips its rounded corners), and only the text area is padded. */}
+      <Card style={{ padding: 0, overflow: 'hidden', shadowOpacity: 0, elevation: 0 }}>
+        <ProductImage
+          uri={product.imageUrl}
+          aspectRatio={IMAGE_ASPECT_RATIO}
+          style={styles.image}
+          accessibilityLabel={product.title}
+        />
+        <View style={styles.body}>
         {/*
           Fixed-height slots so every card is the same size whatever the data:
           the text slot always holds exactly two lines (a 2-line title, OR a
@@ -37,9 +49,9 @@ export function ProductCard(props: ProductCardProps): JSX.Element {
           height followed title length / optional subtitle / optional badge, so
           neighbouring cards ended up different sizes.
         */}
-        <View testID="product-card-text-slot" style={[styles.textSlot, { marginTop: theme.spacing(1), minHeight: theme.typography.subheading.lineHeight! * 2 }]}>
+        <View testID="product-card-text-slot" style={[styles.textSlot, { marginTop: theme.spacing(1), minHeight: TITLE_LINE_HEIGHT * 2 }]}>
           <Text
-            style={[theme.typography.subheading, { color: theme.colors.text }]}
+            style={[theme.typography.subheading, { color: theme.colors.text, fontSize: 15, lineHeight: TITLE_LINE_HEIGHT }]}
             numberOfLines={product.subtitle ? 1 : 2}
           >
             {product.title}
@@ -54,6 +66,7 @@ export function ProductCard(props: ProductCardProps): JSX.Element {
           <PriceText amountMajor={product.pricing.unitPriceGross} currencyCode={product.pricing.currencyCode} />
           <View testID="product-card-badge-slot" style={styles.badgeSlot}>{product.isConfigurable ? <Badge label="Customizable" /> : null}</View>
         </View>
+        </View>
       </Card>
     </Pressable>
   )
@@ -62,11 +75,16 @@ export function ProductCard(props: ProductCardProps): JSX.Element {
 const styles = StyleSheet.create({
   wrapper: {
     width: '48%',
-    marginBottom: 16,
+    marginBottom: 20,
   },
-  imageWrap: {
+  image: {
     width: '100%',
-    height: 120,
+    borderRadius: 0,
+  },
+  body: {
+    paddingHorizontal: 14,
+    paddingTop: 12,
+    paddingBottom: 14,
   },
   textSlot: {
     justifyContent: 'flex-start',
