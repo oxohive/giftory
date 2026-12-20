@@ -6,6 +6,9 @@ env:
     ECR_REPO: 767398004313.dkr.ecr.ap-south-1.amazonaws.com/giftory-mercato
     ECS_CLUSTER: giftory-dev
     ECS_SERVICE: mercato-dev
+  parameter-store:
+    # GitHub token that pushes the release tag and the package.json bump.
+    GITHUB_TOKEN: /giftory/dev/GITHUB_RELEASE_TOKEN
 
 phases:
   install:
@@ -38,9 +41,12 @@ phases:
 
       - echo "=== Logging in to ECR ==="
       - aws ecr get-login-password --region $AWS_REGION | docker login --username AWS --password-stdin $ECR_REPO
-      - COMMIT_HASH=$(echo $CODEBUILD_RESOLVED_SOURCE_VERSION | cut -c1-7)
-      - IMAGE_TAG=${COMMIT_HASH:-latest}
-      - echo "Building image tag $IMAGE_TAG"
+      # Version comes from apps/mercato/package.json, patch-bumped by CI (rules
+      # in infra/ci/next-version.sh). The image tag v<version> is immutable.
+      - echo "=== Working out the release version ==="
+      - VERSION=$(bash infra/ci/next-version.sh)
+      - IMAGE_TAG=v$VERSION
+      - echo "Releasing mercato $VERSION (image tag $IMAGE_TAG) from $CODEBUILD_RESOLVED_SOURCE_VERSION"
 
       - echo "=== Running tests (mercato) ==="
       - cd apps/mercato
@@ -77,25 +83,31 @@ phases:
         docker build \
           --target runner \
           --tag $ECR_REPO:$IMAGE_TAG \
-          --tag $ECR_REPO:latest \
-          --cache-from $ECR_REPO:latest \
+          --label org.opencontainers.image.version=$VERSION \
+          --label org.opencontainers.image.revision=$CODEBUILD_RESOLVED_SOURCE_VERSION \
           .
       - cd $CODEBUILD_SRC_DIR
 
   post_build:
     commands:
-      - echo "=== Pushing to ECR ==="
-      - docker push $ECR_REPO:$IMAGE_TAG
-      - docker push $ECR_REPO:latest
-
-      - echo "=== Updating ECS service ==="
+      # post_build runs even when an earlier phase failed: never release then.
       - |
-        aws ecs update-service \
-          --cluster $ECS_CLUSTER \
-          --service $ECS_SERVICE \
-          --force-new-deployment \
-          --region $AWS_REGION
-      - echo "Deploy triggered. ECS will pull the new image on next task replacement."
+        if [ "$CODEBUILD_BUILD_SUCCEEDING" != "1" ]; then
+          echo "Tests or build failed: not releasing $VERSION"
+          exit 1
+        fi
+
+      # Pushing first claims the version: ECR rejects a tag that already exists.
+      - echo "=== Pushing $ECR_REPO:$IMAGE_TAG ==="
+      - docker push $ECR_REPO:$IMAGE_TAG
+
+      - echo "=== Recording release $VERSION in git ==="
+      - bash infra/ci/release.sh "$VERSION" "$CODEBUILD_RESOLVED_SOURCE_VERSION"
+
+      # Registers a task definition pinned to $IMAGE_TAG, deploys it, and fails
+      # the build if ECS does not complete the deployment.
+      - echo "=== Deploying $VERSION to ECS ==="
+      - bash infra/ci/deploy-ecs.sh "$VERSION"
 
       - echo "=== Writing image definitions for reference ==="
       - printf '[{"name":"mercato","imageUri":"%s"}]' $ECR_REPO:$IMAGE_TAG > imagedefinitions.json

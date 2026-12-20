@@ -24,6 +24,12 @@ resource "porkbun_dns_record" "acm_validation" {
   name    = trimsuffix(each.value.resource_record_name, ".${var.domain_name}.")
   content = trimsuffix(each.value.resource_record_value, ".")
   ttl     = "600"
+
+  # Porkbun returns priority 0 for CNAMEs; the config leaves it unset, so an
+  # imported record would otherwise show a no-op update on every plan.
+  lifecycle {
+    ignore_changes = [priority]
+  }
 }
 
 # CAA record allowing Amazon ACM to issue certificates for oxohive.com (root)

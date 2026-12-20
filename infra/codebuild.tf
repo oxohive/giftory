@@ -47,6 +47,14 @@ resource "aws_codebuild_source_credential" "github" {
   auth_type   = "PERSONAL_ACCESS_TOKEN"
   server_type = "GITHUB"
   token       = var.github_pat
+
+  # AWS never returns a stored token, so after an import (or from any fresh
+  # state) Tofu would otherwise destroy and re-create the credential on every
+  # plan. To rotate the PAT on purpose:
+  #   tofu apply -replace=aws_codebuild_source_credential.github
+  lifecycle {
+    ignore_changes = [token]
+  }
 }
 
 resource "aws_codebuild_webhook" "mercato" {
@@ -65,6 +73,13 @@ resource "aws_codebuild_webhook" "mercato" {
     filter {
       type    = "FILE_PATH"
       pattern = "^apps/"
+    }
+    # CI's own release commit (apps/mercato/package.json bump, see
+    # infra/ci/release.sh) must not start another release.
+    filter {
+      type                    = "COMMIT_MESSAGE"
+      pattern                 = "\\[skip ci\\]"
+      exclude_matched_pattern = true
     }
   }
 

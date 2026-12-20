@@ -70,3 +70,12 @@ resource "aws_ssm_parameter" "zeptomail_send_mail_token" {
   value = var.zeptomail_send_mail_token
   tags  = local.common_tags
 }
+
+# Lets CodeBuild push the release tag and the package.json version bump
+# (buildspec.yml `parameter-store`). The webhook PAT already has `repo` scope.
+resource "aws_ssm_parameter" "github_release_token" {
+  name  = "${local.ssm_prefix}/GITHUB_RELEASE_TOKEN"
+  type  = "SecureString"
+  value = var.github_pat
+  tags  = local.common_tags
+}

@@ -23,7 +23,11 @@ variable "app_name" {
 }
 
 variable "mercato_image_tag" {
-  description = "Docker image tag to deploy (updated by CodeBuild)"
+  # Only the Terraform-registered task definition revision uses this; the
+  # service ignores task_definition. CI deploys by registering its own
+  # revisions pinned to v<version> (infra/ci/deploy-ecs.sh), copying the
+  # latest revision, so env/secret changes made here reach the next deploy.
+  description = "Image tag for the Terraform-registered task definition revision (CI deploys v<version> revisions)"
   type        = string
   default     = "latest"
 }
