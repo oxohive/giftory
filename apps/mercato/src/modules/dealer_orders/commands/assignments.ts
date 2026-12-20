@@ -14,6 +14,7 @@ import {
 } from '../data/validators'
 import {
   ACTIVE_STATUSES,
+  ASSIGNABLE_ORDER_PAYMENT_STATUSES,
   DEALER_STATUS_TRANSITIONS,
   DEALER_ORDER_ASSIGNMENT_RESOURCE_KIND,
   DEALER_ORDER_ASSIGN_COMMAND,
@@ -165,14 +166,22 @@ async function findActiveAssignment(
  * has the identical bug (`orders`/`order_lines`/`gifts`) but is outside this
  * task's owned paths.
  *
+ * "Paid" means `payment_status` is one of `ASSIGNABLE_ORDER_PAYMENT_STATUSES`
+ * (`paid` or `captured`). The check used to be `payment_status = 'paid'`
+ * only, which no storefront order ever has: a successful Razorpay/Stripe
+ * payment is written as `captured`, so real paid orders could not be assigned.
+ *
  * FEAT-008 integration note: dealer approval check (approved status on
  * `dealer_profiles`) should be added here once FEAT-008 is complete.
  */
 export async function assertOrderIsPaid(em: EntityManager, orderId: string, tenantId: string): Promise<void> {
   const { translate } = await resolveTranslations()
+  // One `?` per allowed status: the values are bound as parameters, and only
+  // the placeholder count (from a module constant) is interpolated.
+  const statusPlaceholders = ASSIGNABLE_ORDER_PAYMENT_STATUSES.map(() => '?').join(', ')
   const rows = await em.getConnection().execute(
-    `SELECT id FROM sales_orders WHERE id = ? AND tenant_id = ? AND payment_status = 'paid' LIMIT 1`,
-    [orderId, tenantId],
+    `SELECT id FROM sales_orders WHERE id = ? AND tenant_id = ? AND payment_status IN (${statusPlaceholders}) LIMIT 1`,
+    [orderId, tenantId, ...ASSIGNABLE_ORDER_PAYMENT_STATUSES],
   )
   if (!rows.length) {
     // Could be not found OR not paid — surface as "not paid" for security.

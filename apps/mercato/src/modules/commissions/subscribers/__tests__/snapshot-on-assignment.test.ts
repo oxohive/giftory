@@ -62,6 +62,9 @@ const PLATFORM_RULE_ID = 'ffffffff-0000-4000-a000-000000000006'
 const DEALER_RULE_ID = '11111111-0000-4000-a000-000000000007'
 
 const SUBTOTAL_PAISE = 125_000 // a realistic ₹1,250.00 order
+// What `pg` actually returns for core's `sales_orders.subtotal_net_amount`
+// (numeric(18,4), DECIMAL MAJOR units) for that same order.
+const SUBTOTAL_MAJOR_DECIMAL = '1250.0000'
 const PLATFORM_RATE_BPS = 500 // 5%
 const DEALER_DEFAULT_RATE_BPS = 800 // 8%
 
@@ -88,11 +91,11 @@ type RuleFixture = { dealerProfileId: string | null; productTypeCode: string | n
  * the subscriber functionally gets no data back — not because a string
  * literal changed.
  */
-function makeExecuteMock(opts: { orderRow?: { subtotal_net_amount: string } | null; rules?: RuleFixture[] }) {
+function makeExecuteMock(opts: { orderRow?: { subtotal_net_amount: string | null } | null; rules?: RuleFixture[] }) {
   // `opts.orderRow === undefined` means "not passed, use the default row";
   // an explicit `null` means "simulate no matching sales_orders row" — `??`
   // would collapse both cases together, so check explicitly.
-  const orderRow = opts.orderRow !== undefined ? opts.orderRow : { subtotal_net_amount: String(SUBTOTAL_PAISE) }
+  const orderRow = opts.orderRow !== undefined ? opts.orderRow : { subtotal_net_amount: SUBTOTAL_MAJOR_DECIMAL }
   const rules = opts.rules ?? []
   return jest.fn(async (sql: string, params: unknown[]): Promise<Array<Record<string, unknown>>> => {
     if (/FROM\s+sales_orders\b/i.test(sql)) {
@@ -266,9 +269,9 @@ describe('snapshot-on-assignment — real sales_orders/sales_order_lines contrac
     expect(dataEngine.createOrmEntity).not.toHaveBeenCalled()
   })
 
-  it('parses a realistic decimal-string subtotal_net_amount (as pg returns numeric columns) into an integer paise amount', async () => {
+  async function runWithSubtotal(subtotalNetAmount: string | null) {
     const executeMock = makeExecuteMock({
-      orderRow: { subtotal_net_amount: '999999' },
+      orderRow: { subtotal_net_amount: subtotalNetAmount },
       rules: [{ dealerProfileId: null, productTypeCode: null, id: PLATFORM_RULE_ID, rateBps: PLATFORM_RATE_BPS }],
     })
     const em = makeEm(executeMock)
@@ -278,9 +281,52 @@ describe('snapshot-on-assignment — real sales_orders/sales_order_lines contrac
     mockCreateRequestContainer.mockResolvedValue(container)
 
     await onDealerOrderAssigned(payload, { resolve: () => undefined as never })
+    return { commandBus, dataEngine }
+  }
+
+  // `sales_orders.subtotal_net_amount` is DECIMAL MAJOR units; the snapshot
+  // command takes integer MINOR units (paise). A bare `parseInt` on the column
+  // turned a 902.25 order into 902 paise (₹9.02) — 100x too small.
+  it.each([
+    ['902.2500', 90_225, 'the real dev order: 902.25 -> 90225 paise'],
+    ['1250', 125_000, 'a whole-number string'],
+    ['1250.0000', 125_000, 'a whole amount at core numeric(18,4) scale'],
+    ['0.1', 10, 'a single fraction digit'],
+    ['1077.6630', 107_766, 'sub-paise precision rounds down below half'],
+    ['1077.6650', 107_767, 'sub-paise precision rounds half up'],
+    ['0.0000', 0, 'zero'],
+  ])('converts subtotal_net_amount %p (decimal major units) into %p integer paise — %s', async (raw, expectedPaise) => {
+    const { commandBus, dataEngine } = await runWithSubtotal(raw)
 
     const [, callOptions] = commandBus.execute.mock.calls[0] as [string, { input: Record<string, unknown> }]
-    expect(callOptions.input.subtotalAmount).toBe(999_999)
-    expect(typeof callOptions.input.subtotalAmount).toBe('number')
+    expect(callOptions.input.subtotalAmount).toBe(expectedPaise)
+
+    const [createArgs] = dataEngine.createOrmEntity.mock.calls[0] as [{ data: Record<string, unknown> }]
+    expect(createArgs.data).toMatchObject({
+      subtotalAmount: expectedPaise,
+      commissionAmount: computeCommissionAmount(expectedPaise, PLATFORM_RATE_BPS),
+    })
   })
+
+  it.each([
+    [null, 'null'],
+    ['', 'an empty string'],
+  ])('treats a %p subtotal_net_amount (%s) as 0 paise and still freezes a snapshot', async (raw) => {
+    const { commandBus, dataEngine } = await runWithSubtotal(raw)
+
+    const [, callOptions] = commandBus.execute.mock.calls[0] as [string, { input: Record<string, unknown> }]
+    expect(callOptions.input.subtotalAmount).toBe(0)
+    const [createArgs] = dataEngine.createOrmEntity.mock.calls[0] as [{ data: Record<string, unknown> }]
+    expect(createArgs.data).toMatchObject({ subtotalAmount: 0, commissionAmount: 0 })
+  })
+
+  it.each([['not-a-number'], ['-5.00'], ['1e3']])(
+    'skips the snapshot (and never throws) when subtotal_net_amount is the unusable value %p',
+    async (raw) => {
+      const { commandBus, dataEngine } = await runWithSubtotal(raw)
+
+      expect(commandBus.execute).not.toHaveBeenCalled()
+      expect(dataEngine.createOrmEntity).not.toHaveBeenCalled()
+    },
+  )
 })

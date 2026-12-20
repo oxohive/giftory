@@ -177,7 +177,7 @@ Headers: **`Idempotency-Key` is required** (400 `idempotency_key_required` when 
 
 Body: `orderId` (uuid), `dealerProfileId` (uuid), `requiredBy` (`YYYY-MM-DD`, must be in the future).
 
-`201 {"id"}` · `400` when the order is not `payment_status='paid'` · `409` when an active assignment already exists.
+`201 {"id"}` · `400` when the order's `payment_status` is not `captured` (a completed storefront payment) or `paid` · `409` when an active assignment already exists.
 
 Inserts with `status="assigned"` and emits `dealer_order.assigned`, which drives the commission snapshot and ledger credit (see [Earnings pipeline](#earnings-pipeline)).
 

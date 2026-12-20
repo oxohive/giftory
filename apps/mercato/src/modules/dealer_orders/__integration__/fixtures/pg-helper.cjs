@@ -51,7 +51,8 @@ async function main() {
              payment_status, status, subtotal_net_amount, subtotal_gross_amount,
              grand_total_net_amount, grand_total_gross_amount, created_at, updated_at)
            VALUES ($1,$2,$3,$4,'INR','paid','confirmed',$5,$5,$5,$5, now(), now())`,
-          [orderId, organizationId, tenantId, orderNumber, subtotalPaise],
+          // core sales_orders amounts are decimal MAJOR units, not paise
+          [orderId, organizationId, tenantId, orderNumber, (subtotalPaise / 100).toFixed(2)],
         )
         result = { orderId }
         break

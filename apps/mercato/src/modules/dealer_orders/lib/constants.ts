@@ -35,7 +35,27 @@ export const ACTIVE_STATUSES: AssignmentStatus[] = [
   'dispatched',
 ]
 
-export const DEALER_ORDER_ASSIGNMENT_ENTITY_ID = 'dealer_orders:dealer_order_assignment' as const
+/**
+ * `sales_orders.payment_status` values that mean the order's payment was
+ * received, i.e. the order may be assigned to a dealer.
+ *
+ *  - `captured`: what a real storefront payment produces. `storefront/lib/
+ *    paymentSync.ts` writes the sales dictionary value mapped from the gateway
+ *    transaction status (`SALES_PAYMENT_STATUS_BY_UNIFIED` in
+ *    `storefront/lib/constants.ts`), and a successful Razorpay/Stripe payment
+ *    maps to `captured`. The core `sales.payment_status` dictionary has no
+ *    `paid` value at all.
+ *  - `paid`: free-text value written only by the core sales demo seed
+ *    (`seed/examples.js` `mapPaymentStatus`) and by test fixtures.
+ *
+ * Deliberately excluded: `authorized` (money held, not taken), `pending`,
+ * `partial`, `unpaid`, `refunded`, `failed`, `canceled`, and a null status.
+ * Redeclared locally instead of imported from `storefront`, per the
+ * module-isolation convention.
+ */
+export const ASSIGNABLE_ORDER_PAYMENT_STATUSES = ['paid', 'captured'] as const
+
+export const DEALER_ORDER_ASSIGNMENT_ENTITY_ID ='dealer_orders:dealer_order_assignment' as const
 export const DEALER_ORDER_ASSIGNMENT_RESOURCE_KIND = 'dealer_orders.dealer_order_assignment' as const
 
 export const DEALER_ORDER_ASSIGN_COMMAND = 'dealer_orders.assignments.assign' as const
