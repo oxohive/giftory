@@ -1,0 +1,42 @@
+diff --git a/dist/modules/workflows/lib/agent-result-mapping.js b/dist/modules/workflows/lib/agent-result-mapping.js
+index cb4c1821dc4e9129378e7ae714c995aaed7757d2..aa91766aaa3b215766f9c96400ee6e91cc2d5fda 100644
+--- a/dist/modules/workflows/lib/agent-result-mapping.js
++++ b/dist/modules/workflows/lib/agent-result-mapping.js
+@@ -3,11 +3,15 @@ const logger = createLogger("workflows").child({ component: "agent-result-mappin
+ function getNestedValue(obj, path) {
+   return path.split(".").reduce((current, key) => current?.[key], obj);
+ }
++const UNSAFE_PATH_SEGMENTS = /* @__PURE__ */ new Set(["__proto__", "constructor", "prototype"]);
+ function setNestedValue(obj, path, value) {
+   const keys = path.split(".");
++  if (keys.some((key) => UNSAFE_PATH_SEGMENTS.has(key))) {
++    throw new Error(`[workflows] Refusing unsafe mapping path "${path}"`);
++  }
+   const lastKey = keys.pop();
+   const target = keys.reduce((current, key) => {
+-    if (!(key in current)) current[key] = {};
++    if (!Object.hasOwn(current, key)) current[key] = {};
+     return current[key];
+   }, obj);
+   target[lastKey] = value;
+diff --git a/dist/modules/workflows/lib/step-handler.js b/dist/modules/workflows/lib/step-handler.js
+index 461fd0b40c1dd3241a0fab1b194f7ea647a3f3a2..a8ffb2f6792f02282c91e85b497fd2b9c38983dc 100644
+--- a/dist/modules/workflows/lib/step-handler.js
++++ b/dist/modules/workflows/lib/step-handler.js
+@@ -1094,11 +1094,15 @@ async function logStepEvent(em, event) {
+ function getNestedValue(obj, path) {
+   return path.split(".").reduce((current, key) => current?.[key], obj);
+ }
++const UNSAFE_PATH_SEGMENTS = /* @__PURE__ */ new Set(["__proto__", "constructor", "prototype"]);
+ function setNestedValue(obj, path, value) {
+   const keys = path.split(".");
++  if (keys.some((key) => UNSAFE_PATH_SEGMENTS.has(key))) {
++    throw new Error(`[workflows] Refusing unsafe mapping path "${path}"`);
++  }
+   const lastKey = keys.pop();
+   const target = keys.reduce((current, key) => {
+-    if (!(key in current)) current[key] = {};
++    if (!Object.hasOwn(current, key)) current[key] = {};
+     return current[key];
+   }, obj);
+   target[lastKey] = value;

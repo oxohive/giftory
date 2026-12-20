@@ -7,6 +7,8 @@ import { resolveApiDocsBaseUrl } from '@open-mercato/core/modules/api_docs/lib/r
 import type { Metadata } from 'next'
 import { resolveLocalizedAppMetadata } from '@/lib/metadata'
 import { cookies } from 'next/headers'
+import { redirect } from 'next/navigation'
+import { isStartPageEnabled } from '@/lib/startPage'
 import Image from 'next/image'
 import Link from 'next/link'
 import { resolveTranslations } from '@open-mercato/shared/lib/i18n/server'
@@ -60,6 +62,8 @@ for (const route of apiRouteMetadata) {
 }
 
 export default async function StartPage() {
+  if (!isStartPageEnabled()) redirect('/login')
+
   const { t } = await resolveTranslations()
   const quickLinks = buildHomeQuickLinks(modules)
 

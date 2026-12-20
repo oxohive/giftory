@@ -1,13 +1,14 @@
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { getAuthFromCookies } from '@open-mercato/shared/lib/auth/server'
+import { isStartPageEnabled } from '@/lib/startPage'
 
 function isAutoLoginEnabled(): boolean {
   return Boolean(process.env.OM_AUTOLOGIN_EMAIL?.trim() && process.env.OM_AUTOLOGIN_PASSWORD)
 }
 
-// The home route is a pure router: it never renders. Unless the visitor has
-// dismissed the start page, it sends them there; otherwise into the app
+// The home route is a pure router: it never renders. Outside production, unless the visitor
+// has dismissed the start page, it sends them there (see `isStartPageEnabled`); otherwise into the app
 // (backend when authenticated, login otherwise).
 export default async function Home() {
   const auth = await getAuthFromCookies()
@@ -24,7 +25,7 @@ export default async function Home() {
   const cookieStore = await cookies()
   const startPageDismissed = cookieStore.get('start_page_dismissed')?.value === '1'
 
-  if (!startPageDismissed) {
+  if (!startPageDismissed && isStartPageEnabled()) {
     redirect('/start')
   }
 
