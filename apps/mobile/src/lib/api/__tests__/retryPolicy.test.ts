@@ -4,17 +4,17 @@ import { retryDelayMs, retryTransient, shouldRetryQuery } from '../retryPolicy'
 const api = (status: number) => new ApiError('x', { code: 'x', status })
 
 describe('shouldRetryQuery', () => {
-  it('keeps retrying a server that is starting up (502/503/504) for about 30 s, then gives up', () => {
+  it('keeps retrying a server that is starting up (502/503/504) for about a minute, then gives up', () => {
     for (const status of [502, 503, 504]) {
       expect(shouldRetryQuery(0, api(status))).toBe(true)
-      expect(shouldRetryQuery(5, api(status))).toBe(true)
-      expect(shouldRetryQuery(6, api(status))).toBe(false)
+      expect(shouldRetryQuery(9, api(status))).toBe(true)
+      expect(shouldRetryQuery(10, api(status))).toBe(false)
     }
   })
 
   it('keeps retrying network failures (fetch threw) the same way', () => {
     expect(shouldRetryQuery(0, new TypeError('Network request failed'))).toBe(true)
-    expect(shouldRetryQuery(6, new TypeError('Network request failed'))).toBe(false)
+    expect(shouldRetryQuery(10, new TypeError('Network request failed'))).toBe(false)
   })
 
   it('retries other 5xx errors exactly once', () => {
@@ -34,9 +34,9 @@ describe('retryDelayMs', () => {
     expect([0, 1, 2, 3, 4, 10].map(retryDelayMs)).toEqual([1000, 2000, 4000, 8000, 8000, 8000])
   })
 
-  it('totals about 31 s across the 6 retries (enough for a cold start)', () => {
-    const total = [0, 1, 2, 3, 4, 5].map(retryDelayMs).reduce((a, b) => a + b, 0)
-    expect(total).toBe(31000)
+  it('totals about 63 s across the 10 retries (enough for a cold start)', () => {
+    const total = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(retryDelayMs).reduce((a, b) => a + b, 0)
+    expect(total).toBe(63000)
   })
 })
 
@@ -67,8 +67,8 @@ describe('retryTransient', () => {
     const request = jest.fn().mockRejectedValue(api(503))
     const promise = retryTransient(request)
     const settled = promise.catch((e) => e)
-    await jest.advanceTimersByTimeAsync(40_000)
+    await jest.advanceTimersByTimeAsync(70_000)
     await expect(settled).resolves.toMatchObject({ status: 503 })
-    expect(request).toHaveBeenCalledTimes(7)
+    expect(request).toHaveBeenCalledTimes(11)
   })
 })

@@ -125,7 +125,8 @@ export default function ProductDetailScreen({ route, navigation }: Props): JSX.E
             renderItem={({ item }) => (
               <ProductImage
                 uri={item.url}
-                style={[styles.heroImage, { width: carouselWidth, borderRadius: theme.radii.xl }]}
+                aspectRatio={1}
+                style={{ width: carouselWidth, borderRadius: theme.radii.xl }}
                 accessibilityLabel={item.alt ?? product.title}
               />
             )}
@@ -150,7 +151,8 @@ export default function ProductDetailScreen({ route, navigation }: Props): JSX.E
       ) : (
         <ProductImage
           uri={heroImageUrl}
-          style={[styles.heroImage, { borderRadius: theme.radii.xl }]}
+          aspectRatio={1}
+          style={{ width: '100%', borderRadius: theme.radii.xl }}
           accessibilityLabel={product.title}
         />
       )}
@@ -263,9 +265,6 @@ export default function ProductDetailScreen({ route, navigation }: Props): JSX.E
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-  },
-  heroImage: {
-    height: 240,
   },
   dotsRow: {
     flexDirection: 'row',

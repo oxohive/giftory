@@ -43,19 +43,21 @@ export function SkeletonScreen(props: { children: React.ReactNode; label?: strin
   )
 }
 
-/** Hero ("Curator's pick") card placeholder. */
+/** Hero ("Curator's pick") card placeholder: full-bleed image, then the text area. */
 export function HeroSkeleton(): JSX.Element {
   const theme = useTheme()
   return (
-    <Card style={{ padding: theme.spacing(1.5), shadowOpacity: 0, elevation: 0 }}>
-      <Skeleton width={110} height={12} />
-      <Skeleton width="100%" height={220} borderRadius={theme.radii.lg} style={{ marginTop: theme.spacing(1.5) }} />
-      <View style={styles.heroFooter}>
-        <View style={{ flex: 1 }}>
-          <Skeleton width="70%" height={20} />
-          <Skeleton width={90} height={18} style={{ marginTop: theme.spacing(1) }} />
+    <Card style={{ padding: 0, overflow: 'hidden', shadowOpacity: 0, elevation: 0 }}>
+      <Skeleton height={0} borderRadius={0} style={{ width: '100%', height: undefined, aspectRatio: 1.25 }} />
+      <View style={{ padding: theme.spacing(2) }}>
+        <Skeleton width={110} height={12} />
+        <View style={styles.heroFooter}>
+          <View style={{ flex: 1 }}>
+            <Skeleton width="70%" height={20} />
+            <Skeleton width={90} height={18} style={{ marginTop: theme.spacing(1) }} />
+          </View>
+          <Skeleton width={44} height={44} borderRadius={22} />
         </View>
-        <Skeleton width={44} height={44} borderRadius={22} />
       </View>
     </Card>
   )
@@ -68,13 +70,15 @@ export function ProductRailSkeleton(props: { count?: number }): JSX.Element {
   return (
     <View style={styles.rail}>
       {Array.from({ length: count }, (_, i) => (
-        <Card key={i} style={[styles.railCard, { shadowOpacity: 0, elevation: 0 }]}>
-          <Skeleton width="100%" height={120} borderRadius={theme.radii.md} />
-          <View style={{ marginTop: theme.spacing(1), minHeight: 48 }}>
-            <Skeleton width="90%" height={18} />
-            <Skeleton width="60%" height={14} style={{ marginTop: theme.spacing(0.5) }} />
+        <Card key={i} style={[styles.railCard, { padding: 0, overflow: 'hidden', shadowOpacity: 0, elevation: 0 }]}>
+          <Skeleton height={0} borderRadius={0} style={{ width: '100%', height: undefined, aspectRatio: 1 }} />
+          <View style={{ paddingHorizontal: 14, paddingTop: 12, paddingBottom: 14 }}>
+            <View style={{ minHeight: 42 }}>
+              <Skeleton width="90%" height={18} />
+              <Skeleton width="60%" height={14} style={{ marginTop: theme.spacing(0.5) }} />
+            </View>
+            <Skeleton width={64} height={16} style={{ marginTop: theme.spacing(1) }} />
           </View>
-          <Skeleton width={64} height={16} style={{ marginTop: theme.spacing(1) }} />
         </Card>
       ))}
     </View>
@@ -96,8 +100,11 @@ export function HomeSkeleton(): JSX.Element {
         style={{ marginTop: theme.spacing(3), marginHorizontal: 16 }}
       />
       <View style={styles.chips}>
-        {[96, 110, 120, 100].map((w, i) => (
-          <Skeleton key={i} width={w} height={44} borderRadius={theme.radii.pill} />
+        {[0, 1, 2, 3].map((i) => (
+          <View key={i} style={styles.occasion}>
+            <Skeleton width={64} height={64} borderRadius={32} />
+            <Skeleton width={52} height={12} style={{ marginTop: theme.spacing(1) }} />
+          </View>
         ))}
       </View>
       <View style={{ paddingHorizontal: 16, marginTop: theme.spacing(4) }}>
@@ -144,7 +151,7 @@ export function ProductDetailSkeleton(): JSX.Element {
   return (
     <SkeletonScreen label="Loading product">
       <View style={{ padding: theme.spacing(2) }}>
-        <Skeleton width="100%" height={300} borderRadius={theme.radii.xl} />
+        <Skeleton height={0} borderRadius={theme.radii.xl} style={{ width: '100%', height: undefined, aspectRatio: 1 }} />
         <Skeleton width="75%" height={26} style={{ marginTop: theme.spacing(2) }} />
         <Skeleton width={110} height={22} style={{ marginTop: theme.spacing(1.5) }} />
         <View style={{ marginTop: theme.spacing(2), gap: theme.spacing(1) }}>
@@ -206,16 +213,20 @@ const styles = StyleSheet.create({
   },
   rail: {
     flexDirection: 'row',
-    gap: 12,
+    gap: 14,
   },
   railCard: {
-    width: 168,
+    width: 228,
   },
   chips: {
     flexDirection: 'row',
-    gap: 12,
     paddingHorizontal: 16,
     marginTop: 24,
+  },
+  occasion: {
+    width: 76,
+    alignItems: 'center',
+    marginRight: 8,
   },
   row: {
     flexDirection: 'row',
